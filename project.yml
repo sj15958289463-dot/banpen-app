@@ -1,0 +1,17 @@
+name: BanpenMemo
+options:
+  bundleIdPrefix: com.songbin
+targets:
+  BanpenMemo:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources: [BanpenMemo]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.songbin.banpenmemo
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchStoryboardName: ""
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: NO
