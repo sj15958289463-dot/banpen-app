@@ -1,0 +1,24 @@
+workflows:
+  ios-unsigned:
+    name: Build unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate project
+        script: xcodegen generate
+      - name: Build unsigned app
+        script: |
+          xcodebuild -project BanpenMemo.xcodeproj -scheme BanpenMemo \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/BanpenMemo.app Payload/
+          zip -r BanpenMemo.ipa Payload
+    artifacts:
+      - BanpenMemo.ipa
