@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>维修进度</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: #fff7f0; color: #222; padding: 16px; }
+  .card { max-width: 560px; margin: 0 auto; background: #fff; border-radius: 16px;
+          box-shadow: 0 2px 14px rgba(0,0,0,.08); overflow: hidden; }
+  .head { background: linear-gradient(135deg, #ff8a00, #ff6a00); color: #fff; padding: 20px; }
+  .shop { font-size: 15px; opacity: .92; }
+  .plate { font-size: 34px; font-weight: 800; letter-spacing: 1px; margin: 6px 0 2px; }
+  .model { font-size: 16px; opacity: .95; }
+  .body { padding: 18px 20px 8px; }
+  .row { display: flex; justify-content: space-between; align-items: center;
+         padding: 9px 0; border-bottom: 1px solid #f3e7db; font-size: 16px; }
+  .row .k { color: #888; }
+  .badge { display: inline-block; padding: 4px 14px; border-radius: 999px;
+           font-weight: 700; font-size: 15px; color: #fff; background: #999; }
+  .badge.wait { background: #9e9e9e; }
+  .badge.doing { background: #ff8a00; }
+  .badge.done { background: #2eaf4f; }
+  .badge.delivered { background: #2b7de0; }
+  h2 { font-size: 19px; margin: 18px 0 8px; }
+  .item { display: flex; justify-content: space-between; gap: 12px;
+          padding: 11px 12px; margin-bottom: 8px; background: #fff3e6; border-radius: 10px; }
+  .item .name { font-size: 17px; font-weight: 600; }
+  .item .time { font-size: 13px; color: #999; white-space: nowrap; padding-top: 3px; }
+  .note { background: #f6f6f6; border-radius: 10px; padding: 12px; font-size: 15px;
+          white-space: pre-wrap; word-break: break-all; }
+  .foot { text-align: center; color: #aaa; font-size: 13px; padding: 16px 20px 22px; }
+  .error { max-width: 560px; margin: 60px auto; text-align: center; color: #666;
+           font-size: 17px; line-height: 1.7; padding: 0 20px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  var app = document.getElementById('app');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function showError(msg) {
+    app.innerHTML = '';
+    var d = el('div', 'error');
+    d.appendChild(el('div', null, '🚗'));
+    d.appendChild(el('div', null, msg));
+    d.appendChild(el('div', null, '请联系门店重新发一个二维码或链接。'));
+    app.appendChild(d);
+  }
+  function base64UrlDecode(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    var bin = atob(str);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function inflate(bytes) {
+    if (typeof DecompressionStream === 'undefined') {
+      return Promise.reject(new Error('old-browser'));
+    }
+    var stream = new Blob([bytes]).stream()
+      .pipeThrough(new DecompressionStream('deflate'));
+    return new Response(stream).arrayBuffer().then(function (buf) {
+      return new Uint8Array(buf);
+    });
+  }
+  function render(data) {
+    app.innerHTML = '';
+    var card = el('div', 'card');
+    var head = el('div', 'head');
+    head.appendChild(el('div', 'shop', data.s || '修车管家'));
+    head.appendChild(el('div', 'plate', data.p || ''));
+    if (data.m) head.appendChild(el('div', 'model', data.m));
+    card.appendChild(head);
+
+    var body = el('div', 'body');
+    var statusCls = { '待修': 'wait', '维修中': 'doing', '已完工': 'done', '已交车': 'delivered' };
+    var r1 = el('div', 'row');
+    r1.appendChild(el('span', 'k', '维修状态'));
+    var badge = el('span', 'badge ' + (statusCls[data.st] || ''), data.st || '待修');
+    r1.appendChild(badge);
+    body.appendChild(r1);
+    if (data.d) {
+      var r2 = el('div', 'row');
+      r2.appendChild(el('span', 'k', '进厂日期'));
+      r2.appendChild(el('span', null, data.d));
+      body.appendChild(r2);
+    }
+    if (data.due) {
+      var r3 = el('div', 'row');
+      r3.appendChild(el('span', 'k', '预计交车'));
+      r3.appendChild(el('span', null, data.due));
+      body.appendChild(r3);
+    }
+
+    body.appendChild(el('h2', null, '维修项目'));
+    var items = data.items || [];
+    if (!items.length) {
+      body.appendChild(el('div', 'note', '项目确认中，请稍后再看或联系门店。'));
+    }
+    items.forEach(function (it) {
+      var row = el('div', 'item');
+      var name = ((it[0] || '') + (it[1] || '')).trim() || '维修项目';
+      row.appendChild(el('span', 'name', name));
+      if (it[2]) row.appendChild(el('span', 'time', it[2] + ' 添加'));
+      body.appendChild(row);
+    });
+
+    if (data.note) {
+      body.appendChild(el('h2', null, '备注'));
+      body.appendChild(el('div', 'note', data.note));
+    }
+    card.appendChild(body);
+    card.appendChild(el('div', 'foot', '本页只显示维修项目和进度，不含价格信息。如有疑问请联系门店。'));
+    app.appendChild(card);
+    document.title = (data.p || '') + ' 维修进度';
+  }
+
+  var hash = location.hash || '';
+  var match = hash.match(/[#&]d=([^&]+)/);
+  if (!match) { showError('这个链接里没有维修单信息。'); return; }
+  var payload = decodeURIComponent(match[1]);
+  var kind = payload.charAt(0);
+  var encoded = (kind === 'z' || kind === 'p') ? payload.slice(1) : payload;
+  var bytes;
+  try { bytes = base64UrlDecode(encoded); }
+  catch (e) { showError('链接好像不完整，复制时可能少了一截。'); return; }
+
+  var decodePromise = (kind === 'z')
+    ? inflate(bytes)
+    : Promise.resolve(bytes);
+  decodePromise.then(function (raw) {
+    var text = new TextDecoder('utf-8').decode(raw);
+    render(JSON.parse(text));
+  }).catch(function () {
+    showError('打开失败，可能是浏览器太旧，或链接已损坏。换微信里重新扫码试试。');
+  });
+})();
+</script>
+</body>
+</html>
