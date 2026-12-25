@@ -497,15 +497,39 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  store.bossMode ? '已解锁，5 分钟或退到后台自动上锁。' : '已上锁，成本利润不显示。',
+                  store.bossMode
+                      ? '已解锁，账本在这里看。5 分钟或退到后台自动上锁。'
+                      : '已上锁，账本和成本利润都不显示。解锁后在这里看账本。',
                   style: const TextStyle(color: Colors.black54),
                 ),
                 const SizedBox(height: 10),
                 if (store.bossMode)
-                  OutlinedButton.icon(
-                    onPressed: store.lockBoss,
-                    icon: const Icon(Icons.lock_outline),
-                    label: const Text('立即上锁'),
+                  Row(
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => Scaffold(
+                              appBar: AppBar(title: const Text('老板账本')),
+                              body: AppBackground(
+                                child: SafeArea(
+                                  child: LedgerPage(store: store),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.menu_book),
+                        label: const Text('查看老板账本'),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton.icon(
+                        onPressed: store.lockBoss,
+                        icon: const Icon(Icons.lock_outline),
+                        label: const Text('立即上锁'),
+                      ),
+                    ],
                   )
                 else
                   FilledButton.icon(
@@ -517,53 +541,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     label: const Text('解锁老板模式'),
                   ),
               ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          GlassCard(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => Scaffold(
-                    appBar: AppBar(title: const Text('老板账本')),
-                    body: AppBackground(
-                      child: SafeArea(child: LedgerPage(store: store)),
-                    ),
-                  ),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.menu_book, color: kOrangeDark, size: 28),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '老板账本',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          store.bossMode
-                              ? '本月毛利、未收款、近 6 个月走势'
-                              : '已上锁，解锁老板模式后查看成本和利润',
-                          style: const TextStyle(color: Colors.black54),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    store.bossMode ? Icons.chevron_right : Icons.lock_outline,
-                    color: Colors.black45,
-                  ),
-                ],
-              ),
             ),
           ),
           const SizedBox(height: 12),
