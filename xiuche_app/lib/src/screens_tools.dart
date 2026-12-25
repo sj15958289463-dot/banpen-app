@@ -229,14 +229,14 @@ class _FaultPageState extends State<FaultPage> {
     final list = q.isEmpty
         ? kFaults.take(60).toList()
         : kFaults
-              .where(
-                (f) =>
-                    f.code.contains(q) ||
-                    f.title.contains(_searchC.text.trim()) ||
-                    f.category.contains(_searchC.text.trim()),
-              )
-              .take(120)
-              .toList();
+            .where(
+              (f) =>
+                  f.code.contains(q) ||
+                  f.title.contains(_searchC.text.trim()) ||
+                  f.category.contains(_searchC.text.trim()),
+            )
+            .take(120)
+            .toList();
     final looksLikeCode = RegExp(r'^[PBCU][0-9A-F]{3,4}$').hasMatch(q);
     return Scaffold(
       body: AppBackground(
@@ -391,6 +391,17 @@ Future<String> ocrImageFile(String path) async {
   }
 }
 
+/// iOS 原生 VisionKit 实时扫描（旧原生版自动扫车牌就是这个）：
+/// 打开相机对准车牌/VIN，识别到自动返回 {value, corrected}；
+/// 用户取消返回 null；不可用抛 PlatformException，调用方回退拍照 OCR。
+Future<Map<dynamic, dynamic>?> liveScanIos(String mode) async {
+  final r = await _visionOcrChannel.invokeMethod<Map<dynamic, dynamic>>(
+    'scanLive',
+    {'mode': mode},
+  );
+  return r;
+}
+
 class ScanPlatePage extends StatefulWidget {
   const ScanPlatePage({super.key});
   @override
@@ -401,12 +412,54 @@ class _ScanPlatePageState extends State<ScanPlatePage> {
   final _plateC = TextEditingController();
   List<String> _candidates = const [];
   bool _busy = false;
+  bool _liveBusy = false;
   String _msg = '拍一张车牌照片，或从相册选，识别后可改';
+
+  @override
+  void initState() {
+    super.initState();
+    // iOS 进入页面自动打开相机实时扫（旧原生版那种），取消后停在本页
+    if (Platform.isIOS) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _liveScan());
+    }
+  }
 
   @override
   void dispose() {
     _plateC.dispose();
     super.dispose();
+  }
+
+  Future<void> _liveScan() async {
+    if (_liveBusy || _busy) return;
+    setState(() {
+      _liveBusy = true;
+      _msg = '把车牌对准框内，识别到自动填入';
+    });
+    try {
+      final r = await liveScanIos('plate');
+      if (!mounted) return;
+      final value = (r?['value'] as String?)?.trim() ?? '';
+      if (value.isEmpty) {
+        setState(() => _msg = '已取消自动扫。点「打开相机自动扫」重试，或拍照/相册/手填');
+        return;
+      }
+      setState(() {
+        _candidates = [value];
+        _plateC.text = value;
+        _msg = '已识别 $value，自动填入…';
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (mounted) Navigator.pop(context, value);
+    } on PlatformException catch (e) {
+      if (mounted) {
+        setState(() => _msg = '${e.message ?? '实时扫描不可用'}。可以拍照识别、相册选图或手填');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _msg = '自动扫失败：$e，可以拍照识别或手填');
+    } finally {
+      if (mounted) setState(() => _liveBusy = false);
+    }
   }
 
   Future<void> _pick(ImageSource source) async {
@@ -434,10 +487,10 @@ class _ScanPlatePageState extends State<ScanPlatePage> {
         if (found.isNotEmpty) _plateC.text = found.first;
         _msg = found.isEmpty
             ? '没认出车牌。识别到的文字是「${text.trim().isEmpty ? '（空）' : text.trim()}」，'
-                  '换个角度拍清楚点，或在下面手填'
+                '换个角度拍清楚点，或在下面手填'
             : isValidPlate(found.first)
-            ? '已识别 ${found.first}，自动填入…'
-            : '认出 ${found.length} 个候选，核对一下对不对';
+                ? '已识别 ${found.first}，自动填入…'
+                : '认出 ${found.length} 个候选，核对一下对不对';
       });
       // 识别到标准车牌就自动填入返回，不用再点确认
       if (found.isNotEmpty && isValidPlate(found.first)) {
@@ -478,13 +531,23 @@ class _ScanPlatePageState extends State<ScanPlatePage> {
                   children: [
                     Text(_msg, style: const TextStyle(color: Colors.black54)),
                     const SizedBox(height: 14),
+                    if (Platform.isIOS) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: (_busy || _liveBusy) ? null : _liveScan,
+                          icon: const Icon(Icons.document_scanner),
+                          label: const Text('打开相机自动扫车牌'),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     Row(
                       children: [
                         Expanded(
-                          child: FilledButton.icon(
-                            onPressed: _busy
-                                ? null
-                                : () => _pick(ImageSource.camera),
+                          child: OutlinedButton.icon(
+                            onPressed:
+                                _busy ? null : () => _pick(ImageSource.camera),
                             icon: const Icon(Icons.photo_camera),
                             label: const Text('拍照识别'),
                           ),
@@ -492,9 +555,8 @@ class _ScanPlatePageState extends State<ScanPlatePage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: _busy
-                                ? null
-                                : () => _pick(ImageSource.gallery),
+                            onPressed:
+                                _busy ? null : () => _pick(ImageSource.gallery),
                             icon: const Icon(Icons.photo_library),
                             label: const Text('相册选图'),
                           ),
@@ -596,7 +658,17 @@ class _VinScanPageState extends State<VinScanPage> {
     ],
   );
   bool _busy = false;
+  bool _liveBusy = false;
   String _msg = '把车架号条码对准框里，或拍照识别铭牌';
+
+  @override
+  void initState() {
+    super.initState();
+    // iOS 进入页面自动打开相机实时扫 VIN 文字/条码，取消后停在本页
+    if (Platform.isIOS) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _liveScan());
+    }
+  }
 
   @override
   void dispose() {
@@ -605,12 +677,37 @@ class _VinScanPageState extends State<VinScanPage> {
     super.dispose();
   }
 
+  Future<void> _liveScan() async {
+    if (_liveBusy || _busy) return;
+    setState(() {
+      _liveBusy = true;
+      _msg = '把车架号对准框内，识别到自动填入';
+    });
+    try {
+      final r = await liveScanIos('vin');
+      if (!mounted) return;
+      final value = (r?['value'] as String?)?.trim() ?? '';
+      if (value.isEmpty) {
+        setState(() => _msg = '已取消自动扫。点「打开相机自动扫」重试，或拍照/相册/手填');
+        return;
+      }
+      _setVin(value, corrected: r?['corrected'] == true);
+    } on PlatformException catch (e) {
+      if (mounted) {
+        setState(() => _msg = '${e.message ?? '实时扫描不可用'}。可以拍照识别铭牌、相册选图或手填');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _msg = '自动扫失败：$e，可以拍照识别或手填');
+    } finally {
+      if (mounted) setState(() => _liveBusy = false);
+    }
+  }
+
   void _setVin(String vin, {bool corrected = false}) {
     setState(() {
       _vinC.text = vin;
-      _msg = corrected
-          ? '识别时有 O/I/Q，已自动纠错，请逐字核对后点「就用这个 VIN」'
-          : '已识别 $vin，自动填入…';
+      _msg =
+          corrected ? '识别时有 O/I/Q，已自动纠错，请逐字核对后点「就用这个 VIN」' : '已识别 $vin，自动填入…';
     });
     // 识别到标准 17 位 VIN 自动填入返回；纠错过的停下来核对
     if (!corrected && isValidVin(vin)) {
@@ -639,12 +736,11 @@ class _VinScanPageState extends State<VinScanPage> {
       final found = extractVin(text);
       if (found == null) {
         // 没凑满 17 位也把最长的一串字母数字填进去，方便对照补改
-        final runs =
-            RegExp(r'[A-Za-z0-9]{10,}')
-                .allMatches(text.replaceAll(RegExp(r'[\s\-·.]'), ''))
-                .map((m) => m.group(0)!.toUpperCase())
-                .toList()
-              ..sort((a, b) => b.length.compareTo(a.length));
+        final runs = RegExp(r'[A-Za-z0-9]{10,}')
+            .allMatches(text.replaceAll(RegExp(r'[\s\-·.]'), ''))
+            .map((m) => m.group(0)!.toUpperCase())
+            .toList()
+          ..sort((a, b) => b.length.compareTo(a.length));
         setState(() {
           if (runs.isNotEmpty) _vinC.text = runs.first;
           _msg =
@@ -663,9 +759,8 @@ class _VinScanPageState extends State<VinScanPage> {
 
   @override
   Widget build(BuildContext context) {
-    final info = _vinC.text.trim().length >= 17
-        ? vinOfflineInfo(_vinC.text)
-        : null;
+    final info =
+        _vinC.text.trim().length >= 17 ? vinOfflineInfo(_vinC.text) : null;
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
@@ -685,38 +780,66 @@ class _VinScanPageState extends State<VinScanPage> {
                 ],
               ),
               const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: SizedBox(
-                  height: 240,
-                  child: MobileScanner(
-                    controller: _controller,
-                    onDetect: (capture) {
-                      for (final b in capture.barcodes) {
-                        final raw = b.rawValue ?? '';
-                        final found = extractVin(raw);
-                        if (found != null) {
-                          _setVin(found.$1, corrected: found.$2);
-                          return;
-                        }
-                        if (normalizeVin(raw).length == 17) {
-                          _setVin(normalizeVin(raw));
-                          return;
-                        }
-                      }
-                    },
-                    errorBuilder: (context, error) => Container(
-                      color: Colors.black12,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.all(16),
-                      child: const Text(
-                        '相机打不开（可能是没给相机权限），用下面拍照识别或手填',
+              if (Platform.isIOS)
+                GlassCard(
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.qr_code_scanner,
+                        size: 44,
+                        color: kOrangeDark,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        '对准前挡风玻璃下角或铭牌上的 17 位车架号，识别到自动填入',
                         textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16, height: 1.4),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: (_busy || _liveBusy) ? null : _liveScan,
+                          icon: const Icon(Icons.document_scanner),
+                          label: const Text('打开相机自动扫 VIN'),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: SizedBox(
+                    height: 240,
+                    child: MobileScanner(
+                      controller: _controller,
+                      onDetect: (capture) {
+                        for (final b in capture.barcodes) {
+                          final raw = b.rawValue ?? '';
+                          final found = extractVin(raw);
+                          if (found != null) {
+                            _setVin(found.$1, corrected: found.$2);
+                            return;
+                          }
+                          if (normalizeVin(raw).length == 17) {
+                            _setVin(normalizeVin(raw));
+                            return;
+                          }
+                        }
+                      },
+                      errorBuilder: (context, error) => Container(
+                        color: Colors.black12,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.all(16),
+                        child: const Text(
+                          '相机打不开（可能是没给相机权限），用下面拍照识别或手填',
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               const SizedBox(height: 12),
               GlassCard(
                 child: Column(
@@ -1090,8 +1213,8 @@ String customerQrUrl(AppStore store, Rec rec) {
     ],
     // 绝不放价格、成本、客户姓名电话、备注
   };
-  final encoded = base64UrlEncode(utf8.encode(jsonEncode(payload)))
-      .replaceAll('=', '');
+  final encoded =
+      base64UrlEncode(utf8.encode(jsonEncode(payload))).replaceAll('=', '');
   return 'https://sj15958289463-dot.github.io/banpen-app/view.html#d=p$encoded';
 }
 

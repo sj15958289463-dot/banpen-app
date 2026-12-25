@@ -313,6 +313,11 @@ def main():
     if app_delegate.exists():
         swift_helpers = """
   private var visionOcrChannel: FlutterMethodChannel?
+  private var liveScanResult: FlutterResult?
+  private var liveScanMode = "plate"
+  private var liveScanContainer: UIViewController?
+  private var liveScanner: AnyObject?
+  private var liveScanFinished = false
 
   private func registerVisionOcr(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
@@ -322,6 +327,9 @@ def main():
       let args = call.arguments as? [String: Any]
       if call.method == "recognizeText", let path = args?["path"] as? String {
         self?.recognizeText(path: path, result: result)
+      } else if call.method == "scanLive" {
+        self?.startLiveScan(
+          mode: (args?["mode"] as? String) ?? "plate", result: result)
       } else if call.method == "saveImageToAlbum",
         let data = args?["bytes"] as? FlutterStandardTypedData
       {
@@ -411,6 +419,13 @@ def main():
       request.recognitionLevel = .accurate
       request.recognitionLanguages = ["zh-Hans", "en-US"]
       request.usesLanguageCorrection = false
+      request.minimumTextHeight = 0.01
+      request.customWords = [
+        "京", "津", "沪", "渝", "冀", "豫", "云", "辽", "黑", "湘", "皖", "鲁",
+        "新", "苏", "浙", "赣", "鄂", "桂", "甘", "晋", "蒙", "陕", "吉", "闽",
+        "贵", "粤", "青", "藏", "川", "宁", "琼", "警", "学", "挂", "领", "使",
+        "港", "澳",
+      ]
       let handler = VNImageRequestHandler(
         cgImage: cgImage,
         orientation: self.cgOrientation(image.imageOrientation),
@@ -428,13 +443,336 @@ def main():
       }
     }
   }
+
+  // MARK: - 实时扫描（VisionKit DataScanner，恢复旧原生版自动扫车牌/VIN）
+
+  private func startLiveScan(mode: String, result: @escaping FlutterResult) {
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self else {
+        result(
+          FlutterError(code: "unavailable", message: "实时扫描不可用", details: nil))
+        return
+      }
+      guard #available(iOS 16.0, *) else {
+        result(
+          FlutterError(
+            code: "unavailable",
+            message: "这台手机系统不支持实时扫描，用拍照识别", details: nil))
+        return
+      }
+      guard DataScannerViewController.isSupported else {
+        result(
+          FlutterError(
+            code: "unavailable",
+            message: "这台手机不支持实时扫描，用拍照识别", details: nil))
+        return
+      }
+      let status = AVCaptureDevice.authorizationStatus(for: .video)
+      if status == .denied || status == .restricted {
+        result(
+          FlutterError(
+            code: "camera_denied",
+            message: "没给相机权限，去设置里打开，或用拍照识别", details: nil))
+        return
+      }
+      if status == .notDetermined {
+        AVCaptureDevice.requestAccess(for: .video) { granted in
+          DispatchQueue.main.async {
+            if granted {
+              self.presentLiveScanner(mode: mode, result: result)
+            } else {
+              result(
+                FlutterError(
+                  code: "camera_denied",
+                  message: "没给相机权限，去设置里打开，或用拍照识别", details: nil))
+            }
+          }
+        }
+        return
+      }
+      self.presentLiveScanner(mode: mode, result: result)
+    }
+  }
+
+  @available(iOS 16.0, *)
+  private func presentLiveScanner(
+    mode: String, result: @escaping FlutterResult
+  ) {
+    guard liveScanResult == nil else {
+      result(
+        FlutterError(code: "busy", message: "正在扫描中", details: nil))
+      return
+    }
+    guard DataScannerViewController.isAvailable else {
+      result(
+        FlutterError(
+          code: "unavailable",
+          message: "实时扫描暂时不可用（相机权限或设备限制），用拍照识别",
+          details: nil))
+      return
+    }
+    guard let presenter = Self.topViewController() else {
+      result(
+        FlutterError(
+          code: "unavailable", message: "打不开相机页面，用拍照识别",
+          details: nil))
+      return
+    }
+    liveScanResult = result
+    liveScanMode = mode
+    liveScanFinished = false
+    let types: [DataScannerViewController.RecognizedDataType] =
+      mode == "vin"
+      ? [
+        .text(),
+        .barcode(
+          symbologies: [.code39, .code93, .code128, .dataMatrix, .pdf417, .qr]),
+      ]
+      : [.text()]
+    let scanner = DataScannerViewController(
+      recognizedDataTypes: types,
+      qualityLevel: .balanced,
+      recognizesMultipleItems: true,
+      isHighFrameRateTrackingEnabled: false,
+      isHighlightingEnabled: true)
+    scanner.delegate = self
+    let container = UIViewController()
+    container.view.backgroundColor = .black
+    container.addChild(scanner)
+    container.view.addSubview(scanner.view)
+    scanner.view.translatesAutoresizingMaskIntoConstraints = false
+    NSLayoutConstraint.activate([
+      scanner.view.topAnchor.constraint(equalTo: container.view.topAnchor),
+      scanner.view.bottomAnchor.constraint(
+        equalTo: container.view.bottomAnchor),
+      scanner.view.leadingAnchor.constraint(
+        equalTo: container.view.leadingAnchor),
+      scanner.view.trailingAnchor.constraint(
+        equalTo: container.view.trailingAnchor),
+    ])
+    scanner.didMove(toParent: container)
+    let bar = UIView()
+    bar.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+    bar.translatesAutoresizingMaskIntoConstraints = false
+    container.view.addSubview(bar)
+    let cancel = UIButton(type: .system)
+    cancel.setTitle("取消", for: .normal)
+    cancel.setTitleColor(.white, for: .normal)
+    cancel.titleLabel?.font = .boldSystemFont(ofSize: 17)
+    cancel.translatesAutoresizingMaskIntoConstraints = false
+    cancel.addTarget(
+      self, action: #selector(cancelLiveScan), for: .touchUpInside)
+    bar.addSubview(cancel)
+    let title = UILabel()
+    title.text =
+      mode == "vin"
+      ? "把车架号对准框内，识别到自动填入" : "把车牌对准框内，识别到自动填入"
+    title.textColor = .white
+    title.font = .boldSystemFont(ofSize: 17)
+    title.textAlignment = .center
+    title.numberOfLines = 2
+    title.translatesAutoresizingMaskIntoConstraints = false
+    bar.addSubview(title)
+    NSLayoutConstraint.activate([
+      bar.topAnchor.constraint(
+        equalTo: container.view.safeAreaLayoutGuide.topAnchor),
+      bar.leadingAnchor.constraint(equalTo: container.view.leadingAnchor),
+      bar.trailingAnchor.constraint(equalTo: container.view.trailingAnchor),
+      bar.heightAnchor.constraint(equalToConstant: 64),
+      cancel.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 16),
+      cancel.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+      title.leadingAnchor.constraint(
+        equalTo: cancel.trailingAnchor, constant: 8),
+      title.trailingAnchor.constraint(
+        equalTo: bar.trailingAnchor, constant: -16),
+      title.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+    ])
+    liveScanner = scanner
+    liveScanContainer = container
+    container.modalPresentationStyle = .fullScreen
+    presenter.present(container, animated: true) { [weak self] in
+      do {
+        try scanner.startScanning()
+      } catch {
+        self?.finishLiveScan(
+          error: FlutterError(
+            code: "scan_failed", message: "相机启动失败，用拍照识别",
+            details: error.localizedDescription))
+      }
+    }
+  }
+
+  private static func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap {
+      $0 as? UIWindowScene
+    }
+    let windows = scenes.flatMap { $0.windows }
+    let window = windows.first { $0.isKeyWindow } ?? windows.first
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
+  }
+
+  private func finishLiveScan(
+    value: String? = nil, corrected: Bool = false, error: FlutterError? = nil
+  ) {
+    guard !liveScanFinished else { return }
+    liveScanFinished = true
+    if #available(iOS 16.0, *),
+      let scanner = liveScanner as? DataScannerViewController
+    {
+      scanner.stopScanning()
+    }
+    let result = liveScanResult
+    let container = liveScanContainer
+    liveScanResult = nil
+    liveScanContainer = nil
+    liveScanner = nil
+    let complete = {
+      if let error = error {
+        result?(error)
+      } else if let value = value {
+        result?(["value": value, "corrected": corrected])
+      } else {
+        result?(nil)
+      }
+    }
+    if let container = container,
+      container.presentingViewController != nil
+    {
+      container.dismiss(animated: true, completion: complete)
+    } else {
+      complete()
+    }
+  }
+
+  @objc private func cancelLiveScan() {
+    finishLiveScan()
+  }
+
+  // 提取规则与旧原生版 PlateExtractor / VinDecoder 一致
+  private func extractPlateLive(_ text: String) -> String? {
+    let t = text.uppercased().filter {
+      !$0.isWhitespace && $0 != "·" && $0 != "." && $0 != "-" && $0 != "•"
+    }
+    let pattern =
+      "[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼][A-Z][A-Z0-9]{4}[A-Z0-9警学挂领使港澳][A-Z0-9]?"
+    guard let regex = try? NSRegularExpression(pattern: pattern) else {
+      return nil
+    }
+    let ns = t as NSString
+    let candidates = regex.matches(
+      in: t, range: NSRange(location: 0, length: ns.length)
+    ).map { ns.substring(with: $0.range) }
+    return candidates.first { $0.count == 8 } ?? candidates.first
+  }
+
+  private func extractVinLive(_ text: String) -> (String, Bool)? {
+    let scalars = text.uppercased().unicodeScalars.filter {
+      let v = Int($0.value)
+      return (v >= 65 && v <= 90) || (v >= 48 && v <= 57)
+    }
+    let t = String(String.UnicodeScalarView(scalars))
+    guard t.count >= 17 else { return nil }
+    let chars = Array(t)
+    func valid(_ v: String) -> Bool {
+      v.count == 17 && !v.contains("I") && !v.contains("O")
+        && !v.contains("Q")
+    }
+    for start in 0...(chars.count - 17) {
+      let window = String(chars[start..<(start + 17)])
+      if valid(window) { return (window, false) }
+    }
+    for start in 0...(chars.count - 17) {
+      let window = String(chars[start..<(start + 17)])
+      let fixed =
+        window
+        .replacingOccurrences(of: "O", with: "0")
+        .replacingOccurrences(of: "I", with: "1")
+        .replacingOccurrences(of: "Q", with: "0")
+      if fixed != window && valid(fixed) { return (fixed, true) }
+    }
+    return nil
+  }
+
+  func handleLiveTexts(_ texts: [String]) {
+    guard !liveScanFinished else { return }
+    var all = texts
+    if texts.count > 1 {
+      all.append(texts.joined())
+      all.append(texts.joined(separator: " "))
+    }
+    for text in all {
+      if liveScanMode == "vin" {
+        if let hit = extractVinLive(text) {
+          finishLiveScan(value: hit.0, corrected: hit.1)
+          return
+        }
+      } else if let plate = extractPlateLive(text) {
+        finishLiveScan(value: plate)
+        return
+      }
+    }
+  }
+"""
+
+        swift_extension = """
+@available(iOS 16.0, *)
+extension AppDelegate: DataScannerViewControllerDelegate {
+  func dataScanner(
+    _ dataScanner: DataScannerViewController,
+    didAdd addedItems: [RecognizedItem],
+    allItems: [RecognizedItem]
+  ) {
+    emitLiveItems(allItems)
+  }
+
+  func dataScanner(
+    _ dataScanner: DataScannerViewController,
+    didUpdate updatedItems: [RecognizedItem],
+    allItems: [RecognizedItem]
+  ) {
+    emitLiveItems(allItems)
+  }
+
+  private func emitLiveItems(_ items: [RecognizedItem]) {
+    let texts = items.compactMap { item -> String? in
+      switch item {
+      case .text(let text):
+        return text.transcript
+      case .barcode(let barcode):
+        return barcode.payloadStringValue
+      @unknown default:
+        return nil
+      }
+    }
+    if !texts.isEmpty {
+      DispatchQueue.main.async { [weak self] in
+        self?.handleLiveTexts(texts)
+      }
+    }
+  }
+}
 """
 
         def patch_app_delegate(t):
-            if "vision_ocr" in t:
+            if "scanLive" in t:
                 return t
+            if "vision_ocr" in t:
+                raise RuntimeError(
+                    "AppDelegate 已有旧 Vision 通道但缺 scanLive，"
+                    "请用全新 flutter create 工程重跑 prepare")
             if "import Vision" not in t:
-                t = t.replace("import UIKit", "import UIKit\nimport Vision\nimport Photos", 1)
+                t = t.replace(
+                    "import UIKit",
+                    "import UIKit\nimport Vision\nimport VisionKit\n"
+                    "import AVFoundation\nimport Photos",
+                    1,
+                )
+            if "import VisionKit" not in t:
+                raise RuntimeError("AppDelegate 找不到 import UIKit 锚点，无法加 VisionKit")
             # 新模板：隐式引擎初始化时注册插件，在其后挂 OCR 通道
             anchor = "GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)"
             if anchor in t:
@@ -458,12 +796,16 @@ def main():
                     1,
                 )
             else:
-                log("警告: AppDelegate 找不到插件注册锚点，Vision OCR 通道未挂上")
-                return t
+                raise RuntimeError(
+                    "AppDelegate 找不到插件注册锚点，Vision 通道未挂上，"
+                    "打包中止以免扫车牌静默失效")
             # 辅助方法插进 AppDelegate 类内（最后一个右花括号之前）
             idx = t.rstrip().rfind("}")
-            if idx > 0:
-                t = t[:idx] + swift_helpers + t[idx:]
+            if idx <= 0:
+                raise RuntimeError("AppDelegate 结构异常，找不到类结尾花括号")
+            t = t[:idx] + swift_helpers + t[idx:]
+            # DataScanner delegate 以 extension 形式追加到文件末尾
+            t = t.rstrip() + "\n" + swift_extension
             return t
 
         patch_text(app_delegate, patch_app_delegate)
