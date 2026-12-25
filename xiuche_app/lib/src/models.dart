@@ -10,7 +10,7 @@ const bool kIsMerchantApp = kAppFlavor == 'merchant';
 const String kAppName = kIsMerchantApp ? '外包商家' : '修车管家';
 
 // 版本号：每改一版必须与 pubspec.yaml 的 version 一起升（两处同步改）
-const String kAppVersion = '2.0.0+8';
+const String kAppVersion = '2.0.0+9';
 
 // ---------- 通用小工具 ----------
 
