@@ -13,6 +13,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
@@ -37,6 +38,11 @@ part 'src/screens_tools.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // 横版：锁定横屏（左右图标栏 + 中间大内容区），竖版太挤不好看
+  SystemChrome.setPreferredOrientations(const [
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
   runApp(const XiucheApp());
 }
 
@@ -310,7 +316,7 @@ class _ShellPageState extends State<ShellPage> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final wide = width >= 760; // 横屏 / 折叠展开：图标带文字；直板竖屏：双窄图标栏
+    final wide = width >= 640; // 横屏：图标带文字大栏；窄屏兜底：双窄图标栏
     final pages = [
       RetailListPage(store: store),
       MerchantListPage(store: store),
