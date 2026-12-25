@@ -172,6 +172,23 @@ class _RetailListPageState extends State<RetailListPage> {
                         label: Text(f),
                         selected: _filter == f,
                         onSelected: (_) => setState(() => _filter = f),
+                        // 浅底深色字，看得清
+                        backgroundColor: Colors.white.withValues(alpha: 0.92),
+                        selectedColor: const Color(0xFFFFE0B8),
+                        showCheckmark: false,
+                        side: BorderSide(
+                          color: _filter == f
+                              ? kOrangeDark
+                              : const Color(0xFFB9C6CF),
+                          width: _filter == f ? 1.6 : 1,
+                        ),
+                        labelStyle: TextStyle(
+                          color: kInk,
+                          fontSize: 16,
+                          fontWeight: _filter == f
+                              ? FontWeight.w900
+                              : FontWeight.w700,
+                        ),
                       ),
                   ],
                 ),

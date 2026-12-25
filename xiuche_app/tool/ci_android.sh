@@ -16,11 +16,9 @@ if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
   export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
 fi
 
-# 两个 App 一起打：修车管家（零售）+ 外包商家（修理厂外包），包名不同可同机共存。
-# workflow 上传路径固定是「修车管家-安卓版.apk」，做成目录装两个 apk，下载解压都在里面。
-OUT="$GITHUB_WORKSPACE/修车管家-安卓版.apk"
-rm -rf "$OUT"
-mkdir -p "$OUT"
+# 一个 App：商家+维修单+设置（账本在设置里）
+OUT="$GITHUB_WORKSPACE"
+rm -rf "$OUT/修车管家-安卓版.apk"
 
 build_one() {
   local app_name="$1" bundle_id="$2" flavor="$3" outfile="$4"
@@ -35,5 +33,3 @@ build_one() {
 
 build_one "修车管家" "com.songbin.banpenmemo" "retail" "修车管家-安卓版.apk"
 (cd build_android && flutter analyze --no-fatal-warnings --no-fatal-infos)
-build_one "外包商家" "com.songbin.waibaoshangjia" "merchant" "外包商家-安卓版.apk"
-ls -lh "$OUT"

@@ -80,24 +80,15 @@ class _LedgerPageState extends State<LedgerPage> {
             ),
           );
         }
-        final stat = _statFor(_month, merchantOnly: kIsMerchantApp);
+        final stat = _statFor(_month);
         final months = List.generate(
           6,
           (i) => DateTime(_month.year, _month.month - 5 + i),
         );
-        final grossList = months
-            .map((m) => _statFor(m, merchantOnly: kIsMerchantApp).gross)
-            .toList();
+        final grossList = months.map((m) => _statFor(m).gross).toList();
         final maxGross = grossList.fold(1.0, (a, b) => max(a, b.abs()));
-        final unpaidJobs =
-            store.allJobs
-                .where(
-                  (r) =>
-                      r.owed > 0 &&
-                      (kIsMerchantApp ? r.isMerchantCar : r.isRepair),
-                )
-                .toList()
-              ..sort((a, b) => b.owed.compareTo(a.owed));
+        final unpaidJobs = store.allJobs.where((r) => r.owed > 0).toList()
+          ..sort((a, b) => b.owed.compareTo(a.owed));
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 40),
           children: [
@@ -191,7 +182,7 @@ class _LedgerPageState extends State<LedgerPage> {
                     fmtMoney(stat.unpaid),
                     color: stat.unpaid > 0 ? Colors.red : null,
                   ),
-                  _row(kIsMerchantApp ? '商家毛利' : '零售毛利', fmtMoney(stat.gross)),
+                  _row('维修毛利（零售＋商家）', fmtMoney(stat.gross)),
                   if (stat.noCostItems > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),

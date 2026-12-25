@@ -203,13 +203,10 @@ class _ShellPageState extends State<ShellPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 两个 App 分开，底栏只留主页+设置：修车管家主页=维修单，外包商家主页=商家；
-    // 账本（已上锁）不放底栏，收进设置里，老板模式解锁后看
+    // 一个 App：底栏商家/维修单/设置；账本（已上锁）不放底栏，收进设置里
     final pages = [
-      if (kIsMerchantApp)
-        MerchantListPage(store: store)
-      else
-        RetailListPage(store: store),
+      MerchantListPage(store: store),
+      RetailListPage(store: store),
       SettingsPage(store: store),
     ];
     Widget bottomItem(Widget item) => Expanded(child: Center(child: item));
@@ -244,33 +241,31 @@ class _ShellPageState extends State<ShellPage> {
                       ),
                       child: Row(
                         children: [
-                          if (kIsMerchantApp)
-                            bottomItem(
-                              _railItem(
-                                Icons.storefront,
-                                '商家',
-                                _section == 0,
-                                true,
-                                () => setState(() => _section = 0),
-                              ),
+                          bottomItem(
+                            _railItem(
+                              Icons.storefront,
+                              '商家',
+                              _section == 0,
+                              true,
+                              () => setState(() => _section = 0),
                             ),
-                          if (!kIsMerchantApp)
-                            bottomItem(
-                              _railItem(
-                                Icons.directions_car,
-                                '维修单',
-                                _section == 0,
-                                true,
-                                () => setState(() => _section = 0),
-                              ),
+                          ),
+                          bottomItem(
+                            _railItem(
+                              Icons.directions_car,
+                              '维修单',
+                              _section == 1,
+                              true,
+                              () => setState(() => _section = 1),
                             ),
+                          ),
                           bottomItem(
                             _railItem(
                               Icons.settings_outlined,
                               '设置',
-                              _section == 1,
+                              _section == 2,
                               true,
-                              () => setState(() => _section = 1),
+                              () => setState(() => _section = 2),
                             ),
                           ),
                         ],
