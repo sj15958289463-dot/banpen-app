@@ -17,7 +17,7 @@ dependencies:
   mobile_scanner: ^6.0.2
   google_mlkit_text_recognition: ^0.13.1
   share_plus: ^10.1.2
-  file_picker: ^8.1.7
+  file_picker: ^10.3.10
   path_provider: ^2.1.5
   flutter_secure_storage: ^9.2.4
   qr_flutter: ^4.1.0

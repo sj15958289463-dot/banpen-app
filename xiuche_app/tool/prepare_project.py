@@ -153,6 +153,42 @@ def main():
 
         patch_text(gradle, patch_gradle)
 
+    # ML Kit 中文 OCR：插件只带拉丁模型，中文识别库要自己加；
+    # 日/韩/天城文没加，R8 会报 missing class，用 dontwarn 放行
+    app_gradle_kts = dest / "android/app/build.gradle.kts"
+    if app_gradle_kts.exists():
+        def patch_mlkit(t):
+            if "text-recognition-chinese" not in t:
+                t += (
+                    '\ndependencies {\n'
+                    '    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")\n'
+                    '}\n'
+                )
+            if "proguard-rules.pro" not in t:
+                t = t.replace(
+                    'signingConfig = signingConfigs.getByName("debug")',
+                    'signingConfig = signingConfigs.getByName("debug")\n'
+                    '            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")',
+                    1,
+                )
+                t = t.replace(
+                    'signingConfig = signingConfigs.getByName("release")',
+                    'signingConfig = signingConfigs.getByName("release")\n'
+                    '            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")',
+                    1,
+                )
+            return t
+
+        patch_text(app_gradle_kts, patch_mlkit)
+        (dest / "android/app/proguard-rules.pro").write_text(
+            "-dontwarn com.google.mlkit.vision.text.japanese.**\n"
+            "-dontwarn com.google.mlkit.vision.text.korean.**\n"
+            "-dontwarn com.google.mlkit.vision.text.devanagari.**\n"
+            "-keep class com.google.mlkit.vision.text.chinese.** { *; }\n",
+            encoding="utf-8",
+        )
+        log("已加 ML Kit 中文 OCR 依赖 + proguard 规则")
+
     # 3) iOS
     plist_path = dest / "ios/Runner/Info.plist"
     if plist_path.exists():
@@ -167,12 +203,65 @@ def main():
         log("已补丁 Info.plist")
 
     podfile = dest / "ios/Podfile"
+    if not podfile.exists() and (dest / "ios").exists():
+        # Flutter 3.50 默认 SwiftPM 不生成 Podfile，但 ML Kit 只走 CocoaPods；
+        # 自己写一份标准 Podfile：platform 15.5 + 中文 OCR pod（版本不锁，跟插件的 Common 对齐）
+        podfile.write_text(
+            f"platform :ios, '{IOS_TARGET}'\n"
+            "ENV['COCOAPODS_DISABLE_STATS'] = 'true'\n"
+            "project 'Runner', {\n"
+            "  'Debug' => :debug,\n"
+            "  'Profile' => :release,\n"
+            "  'Release' => :release,\n"
+            "}\n"
+            "def flutter_root\n"
+            "  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)\n"
+            "  unless File.exist?(generated_xcode_build_settings_path)\n"
+            "    raise \"#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first\"\n"
+            "  end\n"
+            "  File.foreach(generated_xcode_build_settings_path) do |line|\n"
+            "    matches = line.match(/FLUTTER_ROOT\\=(.*)/)\n"
+            "    return matches[1].strip if matches\n"
+            "  end\n"
+            "  raise 'FLUTTER_ROOT not found in Generated.xcconfig'\n"
+            "end\n"
+            "require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)\n"
+            "flutter_ios_podfile_setup\n"
+            "target 'Runner' do\n"
+            "  use_frameworks!\n"
+            "  use_modular_headers!\n"
+            "  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))\n"
+            "  pod 'GoogleMLKit/TextRecognitionChinese'\n"
+            "  target 'RunnerTests' do\n"
+            "    inherit! :search_paths\n"
+            "  end\n"
+            "end\n"
+            "post_install do |installer|\n"
+            "  installer.pods_project.targets.each do |target|\n"
+            "    flutter_additional_ios_build_settings(target)\n"
+            "    target.build_configurations.each do |config|\n"
+            f"      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '{IOS_TARGET}'\n"
+            "    end\n"
+            "  end\n"
+            "end\n",
+            encoding="utf-8",
+        )
+        log("已生成 ios/Podfile（15.5 + 中文 OCR pod）")
     if podfile.exists():
         def patch_podfile(t):
             if re.search(r"^\s*#?\s*platform :ios", t, re.M):
-                return re.sub(r"^\s*#?\s*platform :ios.*$",
-                              f"platform :ios, '{IOS_TARGET}'", t, count=1, flags=re.M)
-            return f"platform :ios, '{IOS_TARGET}'\n" + t
+                t = re.sub(r"^\s*#?\s*platform :ios.*$",
+                           f"platform :ios, '{IOS_TARGET}'", t, count=1, flags=re.M)
+            else:
+                t = f"platform :ios, '{IOS_TARGET}'\n" + t
+            if "TextRecognitionChinese" not in t:
+                t = t.replace(
+                    "flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))",
+                    "flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))\n"
+                    "  pod 'GoogleMLKit/TextRecognitionChinese'",
+                    1,
+                )
+            return t
 
         patch_text(podfile, patch_podfile)
 

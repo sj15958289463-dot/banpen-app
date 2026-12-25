@@ -16,6 +16,7 @@ python3 xiuche_app/tool/prepare_project.py \
   --icon BanpenMemo/Assets.xcassets/AppIcon.appiconset/icon-1024.png
 
 cd build_ios
+flutter config --no-enable-swift-package-manager || true
 flutter pub get
 flutter build ios --release --no-codesign
 mkdir -p Payload
