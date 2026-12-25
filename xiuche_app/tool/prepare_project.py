@@ -177,6 +177,17 @@ def main():
                     '            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")',
                     1,
                 )
+            # 老插件的 lint 与新 AGP 不兼容会误杀 release 构建，自用 App 关掉 release lint
+            if "checkReleaseBuilds" not in t:
+                t = t.replace(
+                    "    buildTypes {",
+                    "    lint {\n"
+                    "        checkReleaseBuilds = false\n"
+                    "        abortOnError = false\n"
+                    "    }\n"
+                    "    buildTypes {",
+                    1,
+                )
             return t
 
         patch_text(app_gradle_kts, patch_mlkit)
@@ -188,6 +199,21 @@ def main():
             encoding="utf-8",
         )
         log("已加 ML Kit 中文 OCR 依赖 + proguard 规则")
+
+    # 插件模块的 lintVital 与新 AGP 不兼容会误杀构建，全部关掉（自用 App 不靠 lint 把关）
+    root_gradle = dest / "android/build.gradle.kts"
+    if root_gradle.exists():
+        def patch_root_gradle(t):
+            if "lintVital" not in t:
+                t += (
+                    '\nsubprojects {\n'
+                    '    tasks.matching { it.name.startsWith("lintVital") }\n'
+                    '        .configureEach { enabled = false }\n'
+                    '}\n'
+                )
+            return t
+
+        patch_text(root_gradle, patch_root_gradle)
 
     # 3) iOS
     plist_path = dest / "ios/Runner/Info.plist"

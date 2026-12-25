@@ -6,7 +6,7 @@ set -euo pipefail
 # 失败时把关键错误行打成 GitHub annotation，方便无日志权限时也能定位
 LOG_FILE="$(mktemp)"
 exec > >(tee "$LOG_FILE") 2>&1
-trap 'ec=$?; if [ $ec -ne 0 ]; then echo "::error::BUILD FAILED exit=$ec"; grep -iE "error|exception|failed|FAILURE|What went wrong|Caused by" "$LOG_FILE" | tail -40 | while IFS= read -r l; do echo "::error::$l"; done; tail -25 "$LOG_FILE" | while IFS= read -r l; do echo "::error::TAIL $l"; done; fi' EXIT
+trap 'ec=$?; if [ $ec -ne 0 ]; then echo "::error::BUILD FAILED exit=$ec"; grep -iE "error|exception|failed|FAILURE|What went wrong|Caused by|\[!\]|could not|unable|specs satisfying|incompatible|requires a higher|deployment target" "$LOG_FILE" | tail -40 | while IFS= read -r l; do echo "::error::$l"; done; tail -60 "$LOG_FILE" | while IFS= read -r l; do echo "::error::TAIL $l"; done; fi' EXIT
 
 pip install --quiet pillow
 flutter create --platforms=android --org com.songbin --project-name banpen_memo build_android
