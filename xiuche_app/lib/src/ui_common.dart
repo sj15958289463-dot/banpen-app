@@ -840,28 +840,6 @@ class SyncBanner extends StatelessWidget {
               ],
             ),
           ),
-        Row(
-          children: [
-            Icon(
-              store.syncing ? Icons.sync : Icons.cloud_done_outlined,
-              size: 18,
-              color: kOrangeDark,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                store.syncStatus,
-                style: const TextStyle(fontSize: 13, color: Colors.black54),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            TextButton(
-              onPressed: store.syncing ? null : () => store.syncNow(),
-              child: const Text('手动同步'),
-            ),
-          ],
-        ),
       ],
     );
   }

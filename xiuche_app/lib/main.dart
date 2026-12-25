@@ -38,11 +38,8 @@ part 'src/screens_tools.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // 横版：锁定横屏（左右图标栏 + 中间大内容区），竖版太挤不好看
-  SystemChrome.setPreferredOrientations(const [
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
+  // 手机竖屏：底部导航 + 搜索框下工具横排
+  SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
   runApp(const XiucheApp());
 }
 
@@ -204,17 +201,6 @@ class _ShellPageState extends State<ShellPage> {
 
   AppStore get store => widget.store;
 
-  Future<void> _toggleBoss() async {
-    if (store.bossMode) {
-      store.lockBoss();
-      toast(context, '老板模式已上锁，成本利润已隐藏');
-    } else {
-      final ok = await store.unlockBoss();
-      if (!mounted) return;
-      toast(context, ok ? '老板模式已解锁，成本利润可见（5分钟自动锁）' : '没解锁成功，再试一次');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -224,7 +210,7 @@ class _ShellPageState extends State<ShellPage> {
       ToolsPage(store: store),
       SettingsPage(store: store),
     ];
-    // 左边导航竖排改到底部横排：商家、账本、维修单(车辆)、工具、设置，老板锁在最右
+    // 左边导航竖排改到底部横排：商家、账本、维修单(车辆)、工具、设置；老板锁在设置里
     Widget bottomItem(Widget item) => Expanded(child: Center(child: item));
     return Scaffold(
       body: AppBackground(
@@ -240,7 +226,7 @@ class _ShellPageState extends State<ShellPage> {
                 ),
               ),
               Container(
-                height: 84,
+                height: 78,
                 margin: const EdgeInsets.fromLTRB(10, 2, 10, 10),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(26),
@@ -300,18 +286,6 @@ class _ShellPageState extends State<ShellPage> {
                               _section == 4,
                               true,
                               () => setState(() => _section = 4),
-                            ),
-                          ),
-                          bottomItem(
-                            ListenableBuilder(
-                              listenable: store,
-                              builder: (context, _) => _railItem(
-                                store.bossMode ? Icons.lock_open : Icons.lock,
-                                store.bossMode ? '老板开' : '老板锁',
-                                store.bossMode,
-                                true,
-                                _toggleBoss,
-                              ),
                             ),
                           ),
                         ],
@@ -453,7 +427,6 @@ class QuickToolsBar extends StatelessWidget {
             MaterialPageRoute(builder: (_) => const PartsPage()),
           );
         }),
-        chip(Icons.sync, '同步', () => store.syncNow()),
       ],
     );
   }

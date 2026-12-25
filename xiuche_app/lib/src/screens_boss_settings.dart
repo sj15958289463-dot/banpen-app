@@ -498,6 +498,39 @@ class _SettingsPageState extends State<SettingsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
+                  '老板模式',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  store.bossMode ? '已解锁，5 分钟或退到后台自动上锁。' : '已上锁，成本利润不显示。',
+                  style: const TextStyle(color: Colors.black54),
+                ),
+                const SizedBox(height: 10),
+                if (store.bossMode)
+                  OutlinedButton.icon(
+                    onPressed: store.lockBoss,
+                    icon: const Icon(Icons.lock_outline),
+                    label: const Text('立即上锁'),
+                  )
+                else
+                  FilledButton.icon(
+                    onPressed: () async {
+                      final ok = await store.unlockBoss();
+                      if (!ok && context.mounted) toast(context, '没解锁成功，再试一次');
+                    },
+                    icon: const Icon(Icons.face),
+                    label: const Text('解锁老板模式'),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
                   '门店',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                 ),
@@ -640,39 +673,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     style: TextStyle(color: Colors.black45, fontSize: 13),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '老板模式',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  store.bossMode ? '已解锁，5 分钟或退到后台自动上锁。' : '已上锁，成本利润不显示。',
-                  style: const TextStyle(color: Colors.black54),
-                ),
-                const SizedBox(height: 10),
-                if (store.bossMode)
-                  OutlinedButton.icon(
-                    onPressed: store.lockBoss,
-                    icon: const Icon(Icons.lock_outline),
-                    label: const Text('立即上锁'),
-                  )
-                else
-                  FilledButton.icon(
-                    onPressed: () async {
-                      final ok = await store.unlockBoss();
-                      if (!ok && context.mounted) toast(context, '没解锁成功，再试一次');
-                    },
-                    icon: const Icon(Icons.face),
-                    label: const Text('解锁老板模式'),
-                  ),
               ],
             ),
           ),
