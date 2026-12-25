@@ -40,11 +40,7 @@ class LogoTitle extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(13),
           ),
-          child: const Icon(
-            Icons.directions_car,
-            color: Colors.white,
-            size: 28,
-          ),
+          child: const Icon(Icons.build, color: Colors.white, size: 28),
         ),
         const SizedBox(width: 10),
         Expanded(
