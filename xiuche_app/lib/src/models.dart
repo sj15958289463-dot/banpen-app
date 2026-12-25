@@ -1,5 +1,14 @@
 part of '../main.dart';
 
+// 两个 App 一套代码，靠打包时 --dart-define=APP_FLAVOR 区分：
+// retail=修车管家（零售维修单+账本+老板模式），merchant=外包商家（修理厂外包账本）
+const String kAppFlavor = String.fromEnvironment(
+  'APP_FLAVOR',
+  defaultValue: 'retail',
+);
+const bool kIsMerchantApp = kAppFlavor == 'merchant';
+const String kAppName = kIsMerchantApp ? '外包商家' : '修车管家';
+
 // ---------- 通用小工具 ----------
 
 final _rand = Random.secure();

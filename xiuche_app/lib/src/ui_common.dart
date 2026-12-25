@@ -23,6 +23,52 @@ class AppBackground extends StatelessWidget {
   }
 }
 
+/// 左上角品牌标题：橙色 logo 图标 + 修车管家
+class LogoTitle extends StatelessWidget {
+  final String? subtitle;
+  const LogoTitle({super.key, this.subtitle});
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFF8A00), Color(0xFFF25C05)],
+            ),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: const Icon(
+            Icons.directions_car,
+            color: Colors.white,
+            size: 28,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '修车管家',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  color: kInk,
+                ),
+              ),
+              if (subtitle != null && subtitle!.isNotEmpty)
+                Text(subtitle!, style: const TextStyle(color: Colors.black54)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;

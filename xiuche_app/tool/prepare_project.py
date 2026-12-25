@@ -17,8 +17,8 @@ import shutil
 import sys
 from pathlib import Path
 
-APP_NAME = "修车管家"
-BUNDLE_ID = "com.songbin.banpenmemo"
+APP_NAME = os.environ.get("APP_NAME", "修车管家")
+BUNDLE_ID = os.environ.get("BUNDLE_ID", "com.songbin.banpenmemo")
 MIN_SDK = "24"
 IOS_TARGET = "15.5"
 

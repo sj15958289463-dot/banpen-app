@@ -23,13 +23,13 @@ Uint8List _compressPhotoBytes(Uint8List bytes) {
 class AppStore extends ChangeNotifier {
   static const _secure = FlutterSecureStorage();
   static const String webDavBase = 'https://dav.jianguoyun.com/dav/';
-  static const String syncRoot = 'xiuche-sync';
+  static const String syncRoot = kIsMerchantApp ? 'waibao-sync' : 'xiuche-sync';
 
   Directory? _base;
   final Map<String, Rec> records = {};
   Map<String, dynamic> _syncState = {};
   String deviceId = '';
-  String shopName = '修车管家';
+  String shopName = kAppName;
   String ownerId = ''; // 预留：以后微信/手机号登录的用户身份
   int? lastSyncAt;
   int? lastBackupAt;

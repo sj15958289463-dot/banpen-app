@@ -83,7 +83,7 @@ class _XiucheAppState extends State<XiucheApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '修车管家',
+      title: kAppName,
       debugShowCheckedModeBanner: false,
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
@@ -203,13 +203,15 @@ class _ShellPageState extends State<ShellPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 两个 App 分开，底栏只留主页+设置：修车管家主页=维修单，外包商家主页=商家；
+    // 账本（已上锁）不放底栏，收进设置里，老板模式解锁后看
     final pages = [
-      RetailListPage(store: store),
-      MerchantListPage(store: store),
-      LedgerPage(store: store),
+      if (kIsMerchantApp)
+        MerchantListPage(store: store)
+      else
+        RetailListPage(store: store),
       SettingsPage(store: store),
     ];
-    // 左边导航竖排改到底部横排：商家、账本、维修单(车辆)、设置；工具在维修单搜索框下，老板锁和同步在设置里
     Widget bottomItem(Widget item) => Expanded(child: Center(child: item));
     return Scaffold(
       body: AppBackground(
@@ -242,40 +244,33 @@ class _ShellPageState extends State<ShellPage> {
                       ),
                       child: Row(
                         children: [
-                          bottomItem(
-                            _railItem(
-                              Icons.storefront,
-                              '商家',
-                              _section == 1,
-                              true,
-                              () => setState(() => _section = 1),
+                          if (kIsMerchantApp)
+                            bottomItem(
+                              _railItem(
+                                Icons.storefront,
+                                '商家',
+                                _section == 0,
+                                true,
+                                () => setState(() => _section = 0),
+                              ),
                             ),
-                          ),
-                          bottomItem(
-                            _railItem(
-                              Icons.menu_book,
-                              '账本',
-                              _section == 2,
-                              true,
-                              () => setState(() => _section = 2),
+                          if (!kIsMerchantApp)
+                            bottomItem(
+                              _railItem(
+                                Icons.directions_car,
+                                '维修单',
+                                _section == 0,
+                                true,
+                                () => setState(() => _section = 0),
+                              ),
                             ),
-                          ),
-                          bottomItem(
-                            _railItem(
-                              Icons.directions_car,
-                              '维修单',
-                              _section == 0,
-                              true,
-                              () => setState(() => _section = 0),
-                            ),
-                          ),
                           bottomItem(
                             _railItem(
                               Icons.settings_outlined,
                               '设置',
-                              _section == 3,
+                              _section == 2,
                               true,
-                              () => setState(() => _section = 3),
+                              () => setState(() => _section = 2),
                             ),
                           ),
                         ],

@@ -124,25 +124,7 @@ class _RetailListPageState extends State<RetailListPage> {
               children: [
                 Row(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            '修车管家',
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              color: kInk,
-                            ),
-                          ),
-                          Text(
-                            store.shopName,
-                            style: const TextStyle(color: Colors.black54),
-                          ),
-                        ],
-                      ),
-                    ),
+                    Expanded(child: LogoTitle(subtitle: store.shopName)),
                     IconButton.filled(
                       onPressed: _scanPlate,
                       icon: const Icon(Icons.document_scanner),

@@ -63,16 +63,7 @@ class MerchantListPage extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text(
-                    '外包商家',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: kInk,
-                    ),
-                  ),
-                ),
+                const Expanded(child: LogoTitle()),
                 FilledButton.icon(
                   onPressed: () => _addMerchant(context),
                   icon: const Icon(Icons.add),

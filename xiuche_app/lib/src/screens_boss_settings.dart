@@ -80,17 +80,24 @@ class _LedgerPageState extends State<LedgerPage> {
             ),
           );
         }
-        final stat = _statFor(_month);
-        final retail = _statFor(_month, merchantOnly: false);
-        final merchant = _statFor(_month, merchantOnly: true);
+        final stat = _statFor(_month, merchantOnly: kIsMerchantApp);
         final months = List.generate(
           6,
           (i) => DateTime(_month.year, _month.month - 5 + i),
         );
-        final grossList = months.map((m) => _statFor(m).gross).toList();
+        final grossList = months
+            .map((m) => _statFor(m, merchantOnly: kIsMerchantApp).gross)
+            .toList();
         final maxGross = grossList.fold(1.0, (a, b) => max(a, b.abs()));
-        final unpaidJobs = store.allJobs.where((r) => r.owed > 0).toList()
-          ..sort((a, b) => b.owed.compareTo(a.owed));
+        final unpaidJobs =
+            store.allJobs
+                .where(
+                  (r) =>
+                      r.owed > 0 &&
+                      (kIsMerchantApp ? r.isMerchantCar : r.isRepair),
+                )
+                .toList()
+              ..sort((a, b) => b.owed.compareTo(a.owed));
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 40),
           children: [
@@ -177,18 +184,14 @@ class _LedgerPageState extends State<LedgerPage> {
             GlassCard(
               child: Column(
                 children: [
-                  _row(
-                    '单数',
-                    '${stat.count} 单（零售 ${retail.count} / 商家 ${merchant.count}）',
-                  ),
+                  _row('单数', '${stat.count} 单'),
                   _row('已收款', fmtMoney(stat.received)),
                   _row(
                     '未收款',
                     fmtMoney(stat.unpaid),
                     color: stat.unpaid > 0 ? Colors.red : null,
                   ),
-                  _row('零售毛利', fmtMoney(retail.gross)),
-                  _row('商家毛利', fmtMoney(merchant.gross)),
+                  _row(kIsMerchantApp ? '商家毛利' : '零售毛利', fmtMoney(stat.gross)),
                   if (stat.noCostItems > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -383,10 +386,10 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _busy = true);
     try {
       final bytes = await store.exportBackupZip();
-      final name = '修车管家备份-${fmtDate(DateTime.now())}.zip';
+      final name = '$kAppName备份-${fmtDate(DateTime.now())}.zip';
       await Share.shareXFiles([
         XFile.fromData(bytes, name: name, mimeType: 'application/zip'),
-      ], text: '修车管家完整备份（含照片）。里面有成本利润，别发给客户和商家。');
+      ], text: '$kAppName完整备份（含照片）。里面有成本利润，别发给客户和商家。');
     } catch (e) {
       if (mounted) toast(context, '导出失败：$e');
     } finally {
@@ -527,6 +530,53 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 12),
           GlassCard(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('老板账本')),
+                    body: AppBackground(
+                      child: SafeArea(child: LedgerPage(store: store)),
+                    ),
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.menu_book, color: kOrangeDark, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          '老板账本',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          store.bossMode
+                              ? '本月毛利、未收款、近 6 个月走势'
+                              : '已上锁，解锁老板模式后查看成本和利润',
+                          style: const TextStyle(color: Colors.black54),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    store.bossMode ? Icons.chevron_right : Icons.lock_outline,
+                    color: Colors.black45,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -546,7 +596,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 FilledButton(
                   onPressed: () async {
                     store.shopName = _shopC.text.trim().isEmpty
-                        ? '修车管家'
+                        ? kAppName
                         : _shopC.text.trim();
                     store.ownerId = _ownerC.text.trim();
                     await store.saveSettings();
@@ -679,7 +729,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 16),
           const Center(
             child: Text(
-              '修车管家 双端版 2.0 · 数据在你自己手机和坚果云里',
+              '$kAppName 双端版 2.0 · 数据在你自己手机和坚果云里',
               style: TextStyle(color: Colors.black38, fontSize: 13),
             ),
           ),

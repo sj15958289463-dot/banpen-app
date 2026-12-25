@@ -16,13 +16,24 @@ if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
   export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
 fi
 
-python3 xiuche_app/tool/prepare_project.py \
-  --source xiuche_app --dest build_android \
-  --icon BanpenMemo/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+# 两个 App 一起打：修车管家（零售）+ 外包商家（修理厂外包），包名不同可同机共存。
+# workflow 上传路径固定是「修车管家-安卓版.apk」，做成目录装两个 apk，下载解压都在里面。
+OUT="$GITHUB_WORKSPACE/修车管家-安卓版.apk"
+rm -rf "$OUT"
+mkdir -p "$OUT"
 
-cd build_android
-flutter pub get
-flutter analyze --no-fatal-warnings --no-fatal-infos
-flutter build apk --release
-cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/修车管家-安卓版.apk"
-ls -lh "$GITHUB_WORKSPACE/修车管家-安卓版.apk"
+build_one() {
+  local app_name="$1" bundle_id="$2" flavor="$3" outfile="$4"
+  APP_NAME="$app_name" BUNDLE_ID="$bundle_id" python3 xiuche_app/tool/prepare_project.py \
+    --source xiuche_app --dest build_android \
+    --icon BanpenMemo/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+  (cd build_android && flutter pub get && \
+    flutter build apk --release --dart-define=APP_FLAVOR="$flavor")
+  cp build_android/build/app/outputs/flutter-apk/app-release.apk "$OUT/$outfile"
+  ls -lh "$OUT/$outfile"
+}
+
+build_one "修车管家" "com.songbin.banpenmemo" "retail" "修车管家-安卓版.apk"
+(cd build_android && flutter analyze --no-fatal-warnings --no-fatal-infos)
+build_one "外包商家" "com.songbin.waibaoshangjia" "merchant" "外包商家-安卓版.apk"
+ls -lh "$OUT"
