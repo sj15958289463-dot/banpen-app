@@ -155,12 +155,14 @@ class DateField extends StatelessWidget {
   final DateTime? value;
   final ValueChanged<DateTime?> onChanged;
   final bool nullable;
+  final bool showTime;
   const DateField(
     this.label,
     this.value,
     this.onChanged, {
     super.key,
     this.nullable = false,
+    this.showTime = false,
   });
   @override
   Widget build(BuildContext context) {
@@ -177,7 +179,20 @@ class DateField extends StatelessWidget {
             lastDate: DateTime(now.year + 2),
             locale: const Locale('zh', 'CN'),
           );
-          if (picked != null) onChanged(picked);
+          if (picked != null) {
+            // 带时间的字段改日期时保留原来的时分（新增时自动记的当前时间）
+            onChanged(
+              showTime && value != null
+                  ? DateTime(
+                      picked.year,
+                      picked.month,
+                      picked.day,
+                      value!.hour,
+                      value!.minute,
+                    )
+                  : picked,
+            );
+          }
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -192,7 +207,9 @@ class DateField extends StatelessWidget {
               Text(label, style: const TextStyle(color: Colors.black54)),
               const Spacer(),
               Text(
-                value == null ? '未填' : fmtDate(value!),
+                value == null
+                    ? '未填'
+                    : (showTime ? fmtDateTime(value!) : fmtDate(value!)),
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,

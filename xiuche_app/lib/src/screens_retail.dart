@@ -644,7 +644,7 @@ class _RecDetailPageState extends State<RecDetailPage> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: DateField(
-                                    isMerchantCar ? '日期' : '进厂日期',
+                                    isMerchantCar ? '时间（自动）' : '进厂日期',
                                     rec.date,
                                     (d) {
                                       if (d != null) {
@@ -654,6 +654,7 @@ class _RecDetailPageState extends State<RecDetailPage> {
                                         });
                                       }
                                     },
+                                    showTime: isMerchantCar,
                                   ),
                                 ),
                               ],

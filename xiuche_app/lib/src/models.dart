@@ -24,6 +24,8 @@ String fmtNum(num v) =>
 String two(int n) => n.toString().padLeft(2, '0');
 String fmtDate(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';
 String fmtDateShort(DateTime d) => '${two(d.month)}.${two(d.day)}';
+String fmtDateTimeShort(DateTime d) =>
+    '${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
 String fmtDateTime(DateTime d) =>
     '${fmtDate(d)} ${two(d.hour)}:${two(d.minute)}';
 String fmtMonth(DateTime d) => '${d.year}年${d.month}月';
