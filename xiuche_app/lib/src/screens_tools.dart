@@ -552,12 +552,14 @@ class VinScanPage extends StatefulWidget {
 class _VinScanPageState extends State<VinScanPage> {
   final _vinC = TextEditingController();
   final _controller = MobileScannerController(
-    detectionSpeed: DetectionSpeed.noDuplicates,
+    detectionSpeed: DetectionSpeed.normal,
     formats: const [
       BarcodeFormat.code39,
       BarcodeFormat.code128,
       BarcodeFormat.qrCode,
       BarcodeFormat.dataMatrix,
+      BarcodeFormat.code93,
+      BarcodeFormat.pdf417,
     ],
   );
   bool _busy = false;
@@ -573,23 +575,49 @@ class _VinScanPageState extends State<VinScanPage> {
   void _setVin(String vin, {bool corrected = false}) {
     setState(() {
       _vinC.text = vin;
-      _msg = corrected ? '识别时有 O/I/Q，已自动纠错，请逐字核对' : '已识别，核对一下';
+      _msg = corrected
+          ? '识别时有 O/I/Q，已自动纠错，请逐字核对后点「就用这个 VIN」'
+          : '已识别 $vin，自动填入…';
     });
+    // 识别到标准 17 位 VIN 自动填入返回；纠错过的停下来核对
+    if (!corrected && isValidVin(vin)) {
+      Future<void>.delayed(const Duration(milliseconds: 700), () {
+        if (mounted) Navigator.pop(context, vin);
+      });
+    }
   }
 
-  Future<void> _photoOcr() async {
-    setState(() => _busy = true);
+  Future<void> _photoOcr([ImageSource source = ImageSource.camera]) async {
+    setState(() {
+      _busy = true;
+      _msg = '识别中…';
+    });
     try {
       final picked = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        maxWidth: 2200,
-        imageQuality: 92,
+        source: source,
+        maxWidth: 3000,
+        imageQuality: 95,
       );
-      if (picked == null) return;
+      if (picked == null) {
+        setState(() => _msg = '把车架号条码对准框里，或拍照识别铭牌');
+        return;
+      }
       final text = await ocrImageFile(picked.path);
       final found = extractVin(text);
       if (found == null) {
-        setState(() => _msg = '没认出 17 位车架号，拍清楚铭牌再试，或手填');
+        // 没凑满 17 位也把最长的一串字母数字填进去，方便对照补改
+        final runs =
+            RegExp(r'[A-Za-z0-9]{10,}')
+                .allMatches(text.replaceAll(RegExp(r'[\s\-·.]'), ''))
+                .map((m) => m.group(0)!.toUpperCase())
+                .toList()
+              ..sort((a, b) => b.length.compareTo(a.length));
+        setState(() {
+          if (runs.isNotEmpty) _vinC.text = runs.first;
+          _msg =
+              '没认全 17 位。识别到的文字是「${text.trim().isEmpty ? '（空）' : text.trim()}」，'
+              '已把最长一串填进框里，对照铭牌补改，或拍近一点再试';
+        });
       } else {
         _setVin(found.$1, corrected: found.$2);
       }
@@ -684,11 +712,27 @@ class _VinScanPageState extends State<VinScanPage> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: _busy ? null : _photoOcr,
+                            onPressed: _busy ? null : () => _photoOcr(),
                             icon: const Icon(Icons.photo_camera),
                             label: const Text('拍照识别铭牌'),
                           ),
                         ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _busy
+                                ? null
+                                : () => _photoOcr(ImageSource.gallery),
+                            icon: const Icon(Icons.photo_library),
+                            label: const Text('相册选图'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Spacer(),
                         const SizedBox(width: 10),
                         Expanded(
                           child: FilledButton(
