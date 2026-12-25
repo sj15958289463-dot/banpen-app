@@ -257,7 +257,7 @@ def main():
             "  use_frameworks!\n"
             "  use_modular_headers!\n"
             "  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))\n"
-            "  pod 'GoogleMLKit/TextRecognitionChinese'\n"
+            "  pod 'GoogleMLKit/TextRecognitionChinese', '~> 6.0.0'\n"
             "  target 'RunnerTests' do\n"
             "    inherit! :search_paths\n"
             "  end\n"
@@ -284,7 +284,7 @@ def main():
                 t = t.replace(
                     "flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))",
                     "flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))\n"
-                    "  pod 'GoogleMLKit/TextRecognitionChinese'",
+                    "  pod 'GoogleMLKit/TextRecognitionChinese', '~> 6.0.0'",
                     1,
                 )
             return t
