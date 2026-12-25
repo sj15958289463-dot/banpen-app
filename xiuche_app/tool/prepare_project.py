@@ -521,7 +521,7 @@ def main():
     liveScanResult = result
     liveScanMode = mode
     liveScanFinished = false
-    let types: [DataScannerViewController.RecognizedDataType] =
+    let types: Set<DataScannerViewController.RecognizedDataType> =
       mode == "vin"
       ? [
         .text(),
@@ -630,13 +630,14 @@ def main():
     liveScanResult = nil
     liveScanContainer = nil
     liveScanner = nil
-    let complete = {
+    let complete: () -> Void = {
+      guard let result = result else { return }
       if let error = error {
-        result?(error)
+        result(error)
       } else if let value = value {
-        result?(["value": value, "corrected": corrected])
+        result(["value": value, "corrected": corrected])
       } else {
-        result?(nil)
+        result(nil)
       }
     }
     if let container = container,
