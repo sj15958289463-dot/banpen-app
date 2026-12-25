@@ -358,7 +358,22 @@ class _FaultPageState extends State<FaultPage> {
 
 // ---------- OCR / 扫车牌 / 扫 VIN ----------
 
+const MethodChannel _visionOcrChannel = MethodChannel('xiuche/vision_ocr');
+
 Future<String> ocrImageFile(String path) async {
+  // iOS 用苹果原生 Vision 识别（之前原生版能自动扫车牌就是靠它），
+  // ML Kit 中文模型在这台 iPhone 上认不出；Vision 失败/空结果再回退 ML Kit。
+  if (Platform.isIOS) {
+    try {
+      final text = await _visionOcrChannel.invokeMethod<String>(
+        'recognizeText',
+        {'path': path},
+      );
+      if (text != null && text.trim().isNotEmpty) return text;
+    } catch (_) {
+      // 原生通道不可用时静默回退下面的 ML Kit，不打断识别流程
+    }
+  }
   final recognizer = TextRecognizer(script: TextRecognitionScript.chinese);
   try {
     final result = await recognizer.processImage(InputImage.fromFilePath(path));
@@ -502,6 +517,24 @@ class _ScanPlatePageState extends State<ScanPlatePage> {
                               selected: _plateC.text == p,
                               onSelected: (_) =>
                                   setState(() => _plateC.text = p),
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.92,
+                              ),
+                              selectedColor: const Color(0xFFFFE0B8),
+                              showCheckmark: false,
+                              side: BorderSide(
+                                color: _plateC.text == p
+                                    ? kOrangeDark
+                                    : const Color(0xFFB9C6CF),
+                                width: _plateC.text == p ? 1.6 : 1,
+                              ),
+                              labelStyle: TextStyle(
+                                color: kInk,
+                                fontSize: 16,
+                                fontWeight: _plateC.text == p
+                                    ? FontWeight.w900
+                                    : FontWeight.w700,
+                              ),
                             ),
                         ],
                       ),

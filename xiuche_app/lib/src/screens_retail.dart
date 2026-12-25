@@ -120,7 +120,7 @@ class _RetailListPageState extends State<RetailListPage> {
         return Stack(
           children: [
             ListView(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 96),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 40),
               children: [
                 Row(
                   children: [
@@ -196,7 +196,7 @@ class _RetailListPageState extends State<RetailListPage> {
                 if (list.isEmpty)
                   const GlassCard(
                     child: Text(
-                      '还没有维修单。点右下角「新建维修单」，或扫车牌开单。\n'
+                      '还没有维修单。点商家页右上角「新建维修单」，或扫车牌开单。\n'
                       '第三版的老数据在「设置」里导入备份就能搬过来。',
                     ),
                   ),
@@ -275,15 +275,6 @@ class _RetailListPageState extends State<RetailListPage> {
                     ),
                   ),
               ],
-            ),
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: FloatingActionButton.extended(
-                onPressed: () => _newRepair(),
-                icon: const Icon(Icons.add),
-                label: const Text('新建维修单'),
-              ),
             ),
           ],
         );
@@ -678,12 +669,29 @@ class _RecDetailPageState extends State<RecDetailPage> {
                                         rec.status = s;
                                         dirty = true;
                                       }),
+                                      // 浅底深色大字，和筛选一致，看得清
+                                      backgroundColor: Colors.white.withValues(
+                                        alpha: 0.92,
+                                      ),
+                                      selectedColor: const Color(0xFFFFE0B8),
+                                      showCheckmark: false,
+                                      side: BorderSide(
+                                        color: rec.status == s
+                                            ? kOrangeDark
+                                            : const Color(0xFFB9C6CF),
+                                        width: rec.status == s ? 1.6 : 1,
+                                      ),
+                                      labelStyle: TextStyle(
+                                        color: kInk,
+                                        fontSize: 16,
+                                        fontWeight: rec.status == s
+                                            ? FontWeight.w900
+                                            : FontWeight.w700,
+                                      ),
                                     ),
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            LabeledField('备注', _noteC, maxLines: 2),
                           ],
                         ),
                       ),
@@ -900,6 +908,9 @@ class _RecDetailPageState extends State<RecDetailPage> {
                           ),
                         ),
                       ],
+                      // 备注在故障码记录下面（商家车没有故障码卡，备注照样显示）
+                      const SizedBox(height: 12),
+                      GlassCard(child: LabeledField('备注', _noteC, maxLines: 2)),
                       if (history.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         GlassCard(

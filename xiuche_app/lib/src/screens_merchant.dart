@@ -6,43 +6,6 @@ class MerchantListPage extends StatelessWidget {
   final AppStore store;
   const MerchantListPage({super.key, required this.store});
 
-  Future<void> _addMerchant(BuildContext context) async {
-    final nameC = TextEditingController();
-    final phoneC = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('增加修理厂'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LabeledField('修理厂名字（标题就用这个）', nameC, hint: '如 刘星星 / A修理厂'),
-            LabeledField('联系电话（可不填）', phoneC, keyboard: TextInputType.phone),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('加上'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && nameC.text.trim().isNotEmpty) {
-      final m = Rec(
-        type: 'merchant',
-        name: nameC.text.trim(),
-        phone: phoneC.text.trim(),
-      );
-      await store.upsert(m);
-      if (context.mounted) openMerchantDetail(context, store, m.id);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -65,9 +28,18 @@ class MerchantListPage extends StatelessWidget {
               children: [
                 const Expanded(child: LogoTitle()),
                 FilledButton.icon(
-                  onPressed: () => _addMerchant(context),
+                  // 新建维修单入口挪到商家页右上角，与维修单页原入口完全同一界面
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RecDetailPage(
+                        store: store,
+                        draft: Rec(type: 'repair'),
+                      ),
+                    ),
+                  ),
                   icon: const Icon(Icons.add),
-                  label: const Text('增加修理厂'),
+                  label: const Text('新建维修单'),
                 ),
               ],
             ),
@@ -77,8 +49,8 @@ class MerchantListPage extends StatelessWidget {
             if (store.merchants.isEmpty)
               const GlassCard(
                 child: Text(
-                  '还没有商家。点右上角「＋增加修理厂」，把给你活的修理厂一家家加上，'
-                  '以后每台车记在对应商家下面，月底自动汇总出结账图。',
+                  '还没有商家。以后每台外包车记在对应商家下面，月底自动汇总出结账图。'
+                  '新建零售维修单点右上角「＋新建维修单」。',
                 ),
               ),
             for (final m in store.merchants)
@@ -394,12 +366,44 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
                           label: const Text('按月'),
                           selected: !_showAll,
                           onSelected: (_) => setState(() => _showAll = false),
+                          backgroundColor: Colors.white.withValues(alpha: 0.92),
+                          selectedColor: const Color(0xFFFFE0B8),
+                          showCheckmark: false,
+                          side: BorderSide(
+                            color: !_showAll
+                                ? kOrangeDark
+                                : const Color(0xFFB9C6CF),
+                            width: !_showAll ? 1.6 : 1,
+                          ),
+                          labelStyle: TextStyle(
+                            color: kInk,
+                            fontSize: 16,
+                            fontWeight: !_showAll
+                                ? FontWeight.w900
+                                : FontWeight.w700,
+                          ),
                         ),
                         const SizedBox(width: 6),
                         ChoiceChip(
                           label: const Text('全部'),
                           selected: _showAll,
                           onSelected: (_) => setState(() => _showAll = true),
+                          backgroundColor: Colors.white.withValues(alpha: 0.92),
+                          selectedColor: const Color(0xFFFFE0B8),
+                          showCheckmark: false,
+                          side: BorderSide(
+                            color: _showAll
+                                ? kOrangeDark
+                                : const Color(0xFFB9C6CF),
+                            width: _showAll ? 1.6 : 1,
+                          ),
+                          labelStyle: TextStyle(
+                            color: kInk,
+                            fontSize: 16,
+                            fontWeight: _showAll
+                                ? FontWeight.w900
+                                : FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),

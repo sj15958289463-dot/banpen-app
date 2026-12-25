@@ -305,6 +305,141 @@ def main():
 
     patch_text(pbxproj, patch_pbx, required=False)
 
+
+    # iOS 原生 Vision OCR 通道（扫车牌/VIN）：ML Kit 中文模型在真机认不出，
+    # 改用苹果自带 VNRecognizeTextRequest，Dart 侧 MethodChannel 调用、失败回退 ML Kit
+    app_delegate = dest / "ios/Runner/AppDelegate.swift"
+    if app_delegate.exists():
+        swift_helpers = """
+  private var visionOcrChannel: FlutterMethodChannel?
+
+  private func registerVisionOcr(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "xiuche/vision_ocr", binaryMessenger: messenger)
+    visionOcrChannel = channel
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "recognizeText",
+        let args = call.arguments as? [String: Any],
+        let path = args["path"] as? String
+      else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      self?.recognizeText(path: path, result: result)
+    }
+  }
+
+  private func cgOrientation(
+    _ orientation: UIImage.Orientation
+  ) -> CGImagePropertyOrientation {
+    switch orientation {
+    case .up: return .up
+    case .down: return .down
+    case .left: return .left
+    case .right: return .right
+    case .upMirrored: return .upMirrored
+    case .downMirrored: return .downMirrored
+    case .leftMirrored: return .leftMirrored
+    case .rightMirrored: return .rightMirrored
+    @unknown default: return .up
+    }
+  }
+
+  // 苹果原生 Vision 文字识别：车牌（含省份汉字）+ VIN 字母数字
+  private func recognizeText(path: String, result: @escaping FlutterResult) {
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      guard let self = self,
+        let image = UIImage(contentsOfFile: path),
+        let cgImage = image.cgImage
+      else {
+        DispatchQueue.main.async {
+          result(
+            FlutterError(code: "no_image", message: "读不到图片", details: nil))
+        }
+        return
+      }
+      let request = VNRecognizeTextRequest { request, error in
+        if let error = error {
+          DispatchQueue.main.async {
+            result(
+              FlutterError(
+                code: "vision_error",
+                message: error.localizedDescription,
+                details: nil))
+          }
+          return
+        }
+        let observations =
+          (request.results as? [VNRecognizedTextObservation]) ?? []
+        let lines = observations.compactMap {
+          $0.topCandidates(1).first?.string
+        }
+        DispatchQueue.main.async {
+          result(lines.joined(separator: "\\n"))
+        }
+      }
+      request.recognitionLevel = .accurate
+      request.recognitionLanguages = ["zh-Hans", "en-US"]
+      request.usesLanguageCorrection = false
+      let handler = VNImageRequestHandler(
+        cgImage: cgImage,
+        orientation: self.cgOrientation(image.imageOrientation),
+        options: [:])
+      do {
+        try handler.perform([request])
+      } catch {
+        DispatchQueue.main.async {
+          result(
+            FlutterError(
+              code: "vision_error",
+              message: error.localizedDescription,
+              details: nil))
+        }
+      }
+    }
+  }
+"""
+
+        def patch_app_delegate(t):
+            if "vision_ocr" in t:
+                return t
+            if "import Vision" not in t:
+                t = t.replace("import UIKit", "import UIKit\nimport Vision", 1)
+            # 新模板：隐式引擎初始化时注册插件，在其后挂 OCR 通道
+            anchor = "GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)"
+            if anchor in t:
+                t = t.replace(
+                    anchor,
+                    anchor
+                    + "\n    if let registrar = engineBridge.pluginRegistry"
+                    + '.registrar(forPlugin: "VisionOcr") {'
+                    + "\n      registerVisionOcr(messenger: registrar.messenger())"
+                    + "\n    }",
+                    1,
+                )
+            elif "GeneratedPluginRegistrant.register(with: self)" in t:
+                # 老模板兜底：AppDelegate 自己就是 plugin registry
+                t = t.replace(
+                    "GeneratedPluginRegistrant.register(with: self)",
+                    "GeneratedPluginRegistrant.register(with: self)\n"
+                    + '    if let registrar = self.registrar(forPlugin: "VisionOcr") {\n'
+                    + "      registerVisionOcr(messenger: registrar.messenger())\n"
+                    + "    }",
+                    1,
+                )
+            else:
+                log("警告: AppDelegate 找不到插件注册锚点，Vision OCR 通道未挂上")
+                return t
+            # 辅助方法插进 AppDelegate 类内（最后一个右花括号之前）
+            idx = t.rstrip().rfind("}")
+            if idx > 0:
+                t = t[:idx] + swift_helpers + t[idx:]
+            return t
+
+        patch_text(app_delegate, patch_app_delegate)
+    else:
+        log("警告: 找不到 ios/Runner/AppDelegate.swift，跳过 Vision OCR 补丁")
+
     # 4) 图标：从仓库现有 1024 图标生成双端尺寸
     icon_path = Path(args.icon) if args.icon else None
     if icon_path and icon_path.exists():
