@@ -207,10 +207,9 @@ class _ShellPageState extends State<ShellPage> {
       RetailListPage(store: store),
       MerchantListPage(store: store),
       LedgerPage(store: store),
-      ToolsPage(store: store),
       SettingsPage(store: store),
     ];
-    // 左边导航竖排改到底部横排：商家、账本、维修单(车辆)、工具、设置；老板锁在设置里
+    // 左边导航竖排改到底部横排：商家、账本、维修单(车辆)、设置；工具在维修单搜索框下，老板锁和同步在设置里
     Widget bottomItem(Widget item) => Expanded(child: Center(child: item));
     return Scaffold(
       body: AppBackground(
@@ -272,20 +271,11 @@ class _ShellPageState extends State<ShellPage> {
                           ),
                           bottomItem(
                             _railItem(
-                              Icons.build_circle_outlined,
-                              '工具',
+                              Icons.settings_outlined,
+                              '设置',
                               _section == 3,
                               true,
                               () => setState(() => _section = 3),
-                            ),
-                          ),
-                          bottomItem(
-                            _railItem(
-                              Icons.settings_outlined,
-                              '设置',
-                              _section == 4,
-                              true,
-                              () => setState(() => _section = 4),
                             ),
                           ),
                         ],
