@@ -1,0 +1,38 @@
+name: build-dual
+on:
+  push:
+    paths: ["xiuche_app/**"]
+  workflow_dispatch:
+concurrency:
+  group: build-dual-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  android:
+    name: 安卓 APK
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, flutter-version: 3.50.4, cache: true}
+      - run: bash xiuche_app/tool/ci_android.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: xiuche-android-apk, path: 修车管家-安卓版.apk, retention-days: 30}
+  ios:
+    name: 苹果未签名 IPA
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, flutter-version: 3.50.4, cache: true}
+      - run: bash xiuche_app/tool/ci_ios.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: xiuche-ios-ipa, path: 修车管家-苹果未签名.ipa, retention-days: 30}
