@@ -60,3 +60,5 @@ python3 xiuche_app/tool/prepare_project.py --source xiuche_app --dest build_app 
   --icon BanpenMemo/Assets.xcassets/AppIcon.appiconset/icon-1024.png
 cd build_app && flutter pub get && flutter analyze && flutter run
 ```
+
+双端打包 workflow 已启用（.github/workflows/build-dual.yml），推 xiuche_app/** 自动出安卓 APK 与苹果未签名 IPA。
