@@ -268,9 +268,9 @@ class _ShellPageState extends State<ShellPage> {
                             _railItem(
                               Icons.settings_outlined,
                               '设置',
-                              _section == 2,
+                              _section == 1,
                               true,
-                              () => setState(() => _section = 2),
+                              () => setState(() => _section = 1),
                             ),
                           ),
                         ],
