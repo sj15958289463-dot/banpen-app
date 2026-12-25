@@ -362,9 +362,17 @@ Future<String> ocrImageFile(String path) async {
   final recognizer = TextRecognizer(script: TextRecognitionScript.chinese);
   try {
     final result = await recognizer.processImage(InputImage.fromFilePath(path));
-    return result.text;
+    if (result.text.trim().isNotEmpty) return result.text;
   } finally {
     await recognizer.close();
+  }
+  // 中文识别没出字时，再用拉丁字母识别兜底（车牌后半截是字母数字）
+  final latin = TextRecognizer(script: TextRecognitionScript.latin);
+  try {
+    final result = await latin.processImage(InputImage.fromFilePath(path));
+    return result.text;
+  } finally {
+    await latin.close();
   }
 }
 
@@ -394,11 +402,14 @@ class _ScanPlatePageState extends State<ScanPlatePage> {
     try {
       final picked = await ImagePicker().pickImage(
         source: source,
-        maxWidth: 2000,
-        imageQuality: 90,
+        maxWidth: 3000,
+        imageQuality: 95,
       );
       if (picked == null) {
-        setState(() => _busy = false);
+        setState(() {
+          _busy = false;
+          _msg = '拍一张车牌照片，或从相册选，识别后可改';
+        });
         return;
       }
       final text = await ocrImageFile(picked.path);
@@ -407,7 +418,8 @@ class _ScanPlatePageState extends State<ScanPlatePage> {
         _candidates = found;
         if (found.isNotEmpty) _plateC.text = found.first;
         _msg = found.isEmpty
-            ? '没认出车牌，换个角度拍清楚点，或在下面手填'
+            ? '没认出车牌。识别到的文字是「${text.trim().isEmpty ? '（空）' : text.trim()}」，'
+                  '换个角度拍清楚点，或在下面手填'
             : '认出 ${found.length} 个候选，核对一下对不对';
       });
     } catch (e) {

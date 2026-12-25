@@ -439,6 +439,15 @@ List<String> extractPlates(String text) {
       if (!found.contains(seven)) found.add(seven);
     }
   }
+  if (found.isEmpty) {
+    // 放宽一档：省份字认对、后面 6-7 位字母数字就先当候选，
+    // OCR 把字母认成数字（如 B 认成 8）时也能捞回来，用户核对可改
+    final loose = RegExp('[$kProvinces][A-Z0-9]{6,7}');
+    for (final m in loose.allMatches(t)) {
+      final s = m.group(0)!;
+      if (!found.contains(s)) found.add(s);
+    }
+  }
   found.sort((a, b) => b.length.compareTo(a.length));
   return found;
 }
