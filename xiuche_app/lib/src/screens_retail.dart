@@ -180,6 +180,8 @@ class _RetailListPageState extends State<RetailListPage> {
                   ),
                 ),
                 const SizedBox(height: 10),
+                QuickToolsBar(store: store, onScanPlate: _scanPlate),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   children: [
