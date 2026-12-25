@@ -18,6 +18,8 @@ python3 xiuche_app/tool/prepare_project.py \
 cd build_ios
 flutter config --no-enable-swift-package-manager || true
 flutter pub get
+# 先更新 CocoaPods 索引再装 pod，避免 specs 太旧解析不到 ML Kit 中文库
+(cd ios && pod install --repo-update) || true
 flutter build ios --release --no-codesign
 mkdir -p Payload
 cp -R build/ios/iphoneos/Runner.app Payload/

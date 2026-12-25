@@ -625,7 +625,7 @@ class _VinScanPageState extends State<VinScanPage> {
                         }
                       }
                     },
-                    errorBuilder: (context, error, child) => Container(
+                    errorBuilder: (context, error) => Container(
                       color: Colors.black12,
                       alignment: Alignment.center,
                       padding: const EdgeInsets.all(16),
