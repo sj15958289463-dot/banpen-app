@@ -420,8 +420,15 @@ class _ScanPlatePageState extends State<ScanPlatePage> {
         _msg = found.isEmpty
             ? '没认出车牌。识别到的文字是「${text.trim().isEmpty ? '（空）' : text.trim()}」，'
                   '换个角度拍清楚点，或在下面手填'
+            : isValidPlate(found.first)
+            ? '已识别 ${found.first}，自动填入…'
             : '认出 ${found.length} 个候选，核对一下对不对';
       });
+      // 识别到标准车牌就自动填入返回，不用再点确认
+      if (found.isNotEmpty && isValidPlate(found.first)) {
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        if (mounted) Navigator.pop(context, found.first);
+      }
     } catch (e) {
       setState(() => _msg = '识别失败：$e，可以手填车牌');
     } finally {
