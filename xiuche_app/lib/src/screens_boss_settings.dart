@@ -697,7 +697,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 16),
           const Center(
             child: Text(
-              '$kAppName 双端版 2.0 · 数据在你自己手机和坚果云里',
+              '$kAppName · 版本 $kAppVersion · 数据在你自己手机和坚果云里',
               style: TextStyle(color: Colors.black38, fontSize: 13),
             ),
           ),
