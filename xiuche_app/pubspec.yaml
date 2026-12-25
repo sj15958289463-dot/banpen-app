@@ -1,7 +1,7 @@
 name: banpen_memo
 description: 修车管家（苹果/安卓双端，零售维修单 + 外包钣喷商家账本 + 自动同步）
 publish_to: "none"
-version: 2.0.0+7
+version: 2.0.0+8
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
