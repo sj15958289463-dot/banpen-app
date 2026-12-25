@@ -223,6 +223,7 @@ def main():
         plist["CFBundleDisplayName"] = APP_NAME
         plist["NSCameraUsageDescription"] = "拍摄车辆照片、扫车牌和车架号、拍诊断报告识别故障码"
         plist["NSPhotoLibraryUsageDescription"] = "从相册选择车辆照片，存到维修单里"
+        plist["NSPhotoLibraryAddUsageDescription"] = "把结账图保存到相册，方便发微信结账"
         plist["NSFaceIDUsageDescription"] = "面容解锁老板模式，查看成本和利润"
         with plist_path.open("wb") as f:
             plistlib.dump(plist, f)
@@ -318,15 +319,44 @@ def main():
       name: "xiuche/vision_ocr", binaryMessenger: messenger)
     visionOcrChannel = channel
     channel.setMethodCallHandler { [weak self] call, result in
-      guard call.method == "recognizeText",
-        let args = call.arguments as? [String: Any],
-        let path = args["path"] as? String
-      else {
+      let args = call.arguments as? [String: Any]
+      if call.method == "recognizeText", let path = args?["path"] as? String {
+        self?.recognizeText(path: path, result: result)
+      } else if call.method == "saveImageToAlbum",
+        let data = args?["bytes"] as? FlutterStandardTypedData
+      {
+        self?.saveImageToAlbum(data: data.data, result: result)
+      } else {
         result(FlutterMethodNotImplemented)
-        return
       }
-      self?.recognizeText(path: path, result: result)
     }
+  }
+
+
+  // 结账图保存到相册（需 Info.plist 的 NSPhotoLibraryAddUsageDescription）
+  private func saveImageToAlbum(data: Data, result: @escaping FlutterResult) {
+    guard let image = UIImage(data: data) else {
+      result(
+        FlutterError(code: "bad_image", message: "图片数据不对", details: nil))
+      return
+    }
+    PHPhotoLibrary.shared().performChanges(
+      {
+        PHAssetChangeRequest.creationRequestForAsset(from: image)
+      },
+      completionHandler: { success, error in
+        DispatchQueue.main.async {
+          if success {
+            result(true)
+          } else {
+            result(
+              FlutterError(
+                code: "save_failed",
+                message: error?.localizedDescription ?? "保存到相册失败",
+                details: nil))
+          }
+        }
+      })
   }
 
   private func cgOrientation(
@@ -404,7 +434,7 @@ def main():
             if "vision_ocr" in t:
                 return t
             if "import Vision" not in t:
-                t = t.replace("import UIKit", "import UIKit\nimport Vision", 1)
+                t = t.replace("import UIKit", "import UIKit\nimport Vision\nimport Photos", 1)
             # 新模板：隐式引擎初始化时注册插件，在其后挂 OCR 通道
             anchor = "GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)"
             if anchor in t:

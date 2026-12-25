@@ -683,118 +683,181 @@ Future<void> showStatementDialog(
           key: boundaryKey,
           child: Container(
             width: min(420.0, MediaQuery.of(c).size.width - 72),
+            // 导出图强制纯白底，不带 App 的橙黄渐变背景
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFF8A00), Color(0xFFF25C05)],
+                // 表格形式（像备忘录样本）：顶部商家名，下面逐行
+                // 日期＋车牌＋维修部位＋价格，底部合计行；白底深色字、
+                // 带表头和行列边框，纯文字不带照片、不带成本利润。
+                Center(
+                  child: Text(
+                    merchant.name,
+                    style: const TextStyle(
+                      color: kInk,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
                     ),
-                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        merchant.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        '钣金油漆维修对账单 · $dateRange',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
+                ),
+                const SizedBox(height: 2),
+                Center(
+                  child: Text(
+                    '钣金油漆维修对账单 · $dateRange',
+                    style: const TextStyle(color: Colors.black54, fontSize: 13),
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Row(
+                Table(
+                  border: TableBorder.all(
+                    color: const Color(0xFF8A959D),
+                    width: 1,
+                  ),
+                  columnWidths: const {
+                    0: FixedColumnWidth(84),
+                    1: FixedColumnWidth(90),
+                    2: FlexColumnWidth(),
+                    3: FixedColumnWidth(62),
+                  },
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   children: [
-                    SizedBox(width: 88, child: Text('时间', style: _thStyle)),
-                    SizedBox(width: 96, child: Text('车牌', style: _thStyle)),
-                    Expanded(child: Text('维修部位', style: _thStyle)),
-                    Text('金额', style: _thStyle),
-                  ],
-                ),
-                const Divider(),
-                for (var i = 0; i < cars.length; i++)
-                  Container(
-                    color: i.isEven ? const Color(0xFFFFF7EE) : Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 7,
-                      horizontal: 2,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    TableRow(
+                      decoration: const BoxDecoration(color: Colors.white),
                       children: [
-                        SizedBox(
-                          width: 88,
+                        for (final h in ['时间', '车牌', '维修部位', '价格'])
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 7,
+                            ),
+                            child: Text(
+                              h,
+                              textAlign: h == '价格'
+                                  ? TextAlign.right
+                                  : TextAlign.left,
+                              style: const TextStyle(
+                                color: kInk,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    for (var i = 0; i < cars.length; i++)
+                      TableRow(
+                        decoration: BoxDecoration(
+                          color: i.isEven ? Colors.white : Colors.white,
+                        ),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 7,
+                            ),
+                            child: Text(
+                              fmtDateTimeShort(cars[i].date),
+                              style: const TextStyle(
+                                color: kInk,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 7,
+                            ),
+                            child: Text(
+                              cars[i].plate,
+                              style: const TextStyle(
+                                color: kInk,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 7,
+                            ),
+                            child: Text(
+                              cars[i].partsSummary,
+                              style: const TextStyle(
+                                color: Colors.black87,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 7,
+                            ),
+                            child: Text(
+                              fmtNum(cars[i].total),
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(
+                                color: kInk,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    TableRow(
+                      decoration: const BoxDecoration(color: Colors.white),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 8,
+                          ),
                           child: Text(
-                            fmtDateTimeShort(cars[i].date),
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            '合计',
+                            style: const TextStyle(
+                              color: kInk,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
-                        SizedBox(
-                          width: 96,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 8,
+                          ),
                           child: Text(
-                            cars[i].plate,
+                            '${cars.length} 台',
                             style: const TextStyle(
+                              color: kInk,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        Expanded(
+                        const SizedBox.shrink(),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 8,
+                          ),
                           child: Text(
-                            cars[i].partsSummary,
+                            fmtNum(total),
+                            textAlign: TextAlign.right,
                             style: const TextStyle(
-                              color: Colors.black87,
-                              fontSize: 14,
+                              color: kInk,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ),
-                        Text(
-                          fmtNum(cars[i].total),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
                       ],
-                    ),
-                  ),
-                const Divider(),
-                Row(
-                  children: [
-                    Text(
-                      '合计（${cars.length} 台）',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      fmtMoney(total),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: kOrangeDark,
-                      ),
                     ),
                   ],
                 ),
@@ -831,10 +894,27 @@ Future<void> showStatementDialog(
         TextButton(onPressed: () => Navigator.pop(c), child: const Text('关闭')),
         OutlinedButton.icon(
           icon: const Icon(Icons.save_alt),
-          label: const Text('保存图片'),
+          label: const Text('保存到相册'),
           onPressed: () async {
             final bytes = await capture();
             if (bytes == null) return;
+            // iOS 直接存进相册（原生通道），存不了再提示改走分享
+            if (Platform.isIOS) {
+              try {
+                final ok = await _visionOcrChannel.invokeMethod<bool>(
+                  'saveImageToAlbum',
+                  {'bytes': bytes},
+                );
+                if (c.mounted) {
+                  toast(c, ok == true ? '结账图已保存到相册' : '保存到相册失败，点「发微信」分享保存');
+                }
+              } catch (_) {
+                if (c.mounted) {
+                  toast(c, '保存到相册失败（可能没给相册权限），点「发微信」分享保存');
+                }
+              }
+              return;
+            }
             try {
               final path = await FilePicker.platform.saveFile(
                 dialogTitle: '保存结账图',
