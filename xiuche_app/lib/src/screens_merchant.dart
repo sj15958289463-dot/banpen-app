@@ -270,8 +270,7 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
   Future<void> _addCar({bool scan = false}) async {
     var plate = '';
     if (scan) {
-      plate =
-          await Navigator.push<String>(
+      plate = await Navigator.push<String>(
             context,
             MaterialPageRoute(builder: (_) => const ScanPlatePage()),
           ) ??
@@ -335,17 +334,16 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
           return const Scaffold(body: Center(child: Text('这个商家不存在了')));
         }
         final allCars = store.merchantCars(m.id);
-        final cars =
-            _showAll
-                  ? allCars
-                  : allCars
-                        .where(
-                          (r) =>
-                              r.date.year == _month.year &&
-                              r.date.month == _month.month,
-                        )
-                        .toList()
-              ..sort((a, b) => a.date.compareTo(b.date));
+        final cars = _showAll
+            ? allCars
+            : allCars
+                .where(
+                  (r) =>
+                      r.date.year == _month.year &&
+                      r.date.month == _month.month,
+                )
+                .toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
         if (_showAll) cars.sort((a, b) => a.date.compareTo(b.date));
         final total = cars.fold(0.0, (s, r) => s + r.total);
         final received = cars.fold(0.0, (s, r) => s + r.paidAmount);
@@ -414,11 +412,11 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
                           onPressed: _showAll
                               ? null
                               : () => setState(
-                                  () => _month = DateTime(
-                                    _month.year,
-                                    _month.month - 1,
+                                    () => _month = DateTime(
+                                      _month.year,
+                                      _month.month - 1,
+                                    ),
                                   ),
-                                ),
                         ),
                         Text(
                           _showAll ? '全部记录' : fmtMonth(_month),
@@ -432,11 +430,11 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
                           onPressed: _showAll
                               ? null
                               : () => setState(
-                                  () => _month = DateTime(
-                                    _month.year,
-                                    _month.month + 1,
+                                    () => _month = DateTime(
+                                      _month.year,
+                                      _month.month + 1,
+                                    ),
                                   ),
-                                ),
                         ),
                         const Spacer(),
                         ChoiceChip(
@@ -455,9 +453,8 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
                           labelStyle: TextStyle(
                             color: kInk,
                             fontSize: 16,
-                            fontWeight: !_showAll
-                                ? FontWeight.w900
-                                : FontWeight.w700,
+                            fontWeight:
+                                !_showAll ? FontWeight.w900 : FontWeight.w700,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -477,9 +474,8 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
                           labelStyle: TextStyle(
                             color: kInk,
                             fontSize: 16,
-                            fontWeight: _showAll
-                                ? FontWeight.w900
-                                : FontWeight.w700,
+                            fontWeight:
+                                _showAll ? FontWeight.w900 : FontWeight.w700,
                           ),
                         ),
                       ],
@@ -490,36 +486,22 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
                       padding: const EdgeInsets.fromLTRB(14, 8, 14, 110),
                       children: [
                         GlassCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              const Text(
-                                '记一台就四样：时间自动带上 · 填维修项目 · 拍受损/完工照 · 填金额',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.4,
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: () => _addCar(scan: true),
+                                  icon: const Icon(Icons.document_scanner),
+                                  label: const Text('扫车牌记一台'),
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: FilledButton.icon(
-                                      onPressed: () => _addCar(scan: true),
-                                      icon: const Icon(Icons.document_scanner),
-                                      label: const Text('扫车牌记一台'),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      onPressed: () => _addCar(),
-                                      icon: const Icon(Icons.edit_note),
-                                      label: const Text('手填记一台'),
-                                    ),
-                                  ),
-                                ],
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => _addCar(),
+                                  icon: const Icon(Icons.edit_note),
+                                  label: const Text('手填记一台'),
+                                ),
                               ),
                             ],
                           ),
@@ -717,13 +699,13 @@ class _MerchantDetailPageState extends State<MerchantDetailPage> {
                           onPressed: cars.isEmpty
                               ? null
                               : () => showStatementDialog(
-                                  context,
-                                  merchant: m,
-                                  cars: cars,
-                                  rangeLabel: _showAll
-                                      ? '全部记录'
-                                      : '${_month.year}年${_month.month}月',
-                                ),
+                                    context,
+                                    merchant: m,
+                                    cars: cars,
+                                    rangeLabel: _showAll
+                                        ? '全部记录'
+                                        : '${_month.year}年${_month.month}月',
+                                  ),
                           icon: const Icon(Icons.receipt_long),
                           label: const Text('导出结账图（发微信结账）'),
                         ),
@@ -778,9 +760,8 @@ Future<void> showStatementDialog(
       : '$rangeLabel · ${fmtDateShort(cars.first.date)}—${fmtDateShort(cars.last.date)} · 共${cars.length}台';
 
   Future<Uint8List?> capture() async {
-    final boundary =
-        boundaryKey.currentContext?.findRenderObject()
-            as RenderRepaintBoundary?;
+    final boundary = boundaryKey.currentContext?.findRenderObject()
+        as RenderRepaintBoundary?;
     if (boundary == null) return null;
     final image = await boundary.toImage(pixelRatio: 3);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -847,9 +828,8 @@ Future<void> showStatementDialog(
                             ),
                             child: Text(
                               h,
-                              textAlign: h == '价格'
-                                  ? TextAlign.right
-                                  : TextAlign.left,
+                              textAlign:
+                                  h == '价格' ? TextAlign.right : TextAlign.left,
                               style: const TextStyle(
                                 color: kInk,
                                 fontSize: 15,
@@ -1007,7 +987,8 @@ Future<void> showStatementDialog(
         TextButton(onPressed: () => Navigator.pop(c), child: const Text('关闭')),
         OutlinedButton.icon(
           icon: const Icon(Icons.save_alt),
-          label: const Text('保存到相册'),
+          // 安卓是选位置保存文件，不是直接进相册，按钮文案分开写
+          label: Text(Platform.isIOS ? '保存到相册' : '保存图片'),
           onPressed: () async {
             final bytes = await capture();
             if (bytes == null) return;

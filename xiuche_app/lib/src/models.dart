@@ -10,7 +10,7 @@ const bool kIsMerchantApp = kAppFlavor == 'merchant';
 const String kAppName = kIsMerchantApp ? '外包商家' : '修车管家';
 
 // 版本号：每改一版必须与 pubspec.yaml 的 version 一起升（两处同步改）
-const String kAppVersion = '2.0.0+11';
+const String kAppVersion = '2.0.0+12';
 
 // ---------- 通用小工具 ----------
 
@@ -126,23 +126,23 @@ class Item {
   }) : id = id ?? newId();
   double get profit => price - cost;
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'part': part,
-    'name': name,
-    'price': price,
-    'cost': cost,
-    'costSet': costSet,
-    'createdAt': createdAt?.toIso8601String(),
-  };
+        'id': id,
+        'part': part,
+        'name': name,
+        'price': price,
+        'cost': cost,
+        'costSet': costSet,
+        'createdAt': createdAt?.toIso8601String(),
+      };
   factory Item.fromJson(Map<String, dynamic> j) => Item(
-    id: j['id']?.toString(),
-    part: j['part']?.toString() ?? '',
-    name: j['name']?.toString() ?? '',
-    price: (j['price'] as num?)?.toDouble() ?? 0,
-    cost: (j['cost'] as num?)?.toDouble() ?? 0,
-    costSet: j['costSet'] == true,
-    createdAt: parseAnyDate(j['createdAt']),
-  );
+        id: j['id']?.toString(),
+        part: j['part']?.toString() ?? '',
+        name: j['name']?.toString() ?? '',
+        price: (j['price'] as num?)?.toDouble() ?? 0,
+        cost: (j['cost'] as num?)?.toDouble() ?? 0,
+        costSet: j['costSet'] == true,
+        createdAt: parseAnyDate(j['createdAt']),
+      );
   Item clone() => Item.fromJson(toJson());
 }
 
@@ -151,11 +151,11 @@ class PhotoRef {
   String kind; // damage 受损 / done 完工 / plate 车牌 / other 其他
   PhotoRef(this.name, [this.kind = 'other']);
   String get kindLabel => switch (kind) {
-    'damage' => '受损照',
-    'done' => '完工照',
-    'plate' => '车牌照',
-    _ => '照片',
-  };
+        'damage' => '受损照',
+        'done' => '完工照',
+        'plate' => '车牌照',
+        _ => '照片',
+      };
   Map<String, dynamic> toJson() => {'name': name, 'kind': kind};
   factory PhotoRef.fromJson(dynamic j) {
     if (j is String) return PhotoRef(j);
@@ -176,22 +176,22 @@ class FaultRec {
     this.title = '',
     this.note = '',
     DateTime? date,
-  }) : id = id ?? newId(),
-       date = date ?? DateTime.now();
+  })  : id = id ?? newId(),
+        date = date ?? DateTime.now();
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'code': code,
-    'title': title,
-    'note': note,
-    'date': date.toIso8601String(),
-  };
+        'id': id,
+        'code': code,
+        'title': title,
+        'note': note,
+        'date': date.toIso8601String(),
+      };
   factory FaultRec.fromJson(Map<String, dynamic> j) => FaultRec(
-    id: j['id']?.toString(),
-    code: j['code']?.toString() ?? '',
-    title: j['title']?.toString() ?? '',
-    note: j['note']?.toString() ?? '',
-    date: parseAnyDate(j['date']),
-  );
+        id: j['id']?.toString(),
+        code: j['code']?.toString() ?? '',
+        title: j['title']?.toString() ?? '',
+        note: j['note']?.toString() ?? '',
+        date: parseAnyDate(j['date']),
+      );
 }
 
 class Annotation {
@@ -205,19 +205,19 @@ class Annotation {
     this.label = '',
   }) : id = id ?? newId();
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'photoName': photoName,
-    'x': x,
-    'y': y,
-    'label': label,
-  };
+        'id': id,
+        'photoName': photoName,
+        'x': x,
+        'y': y,
+        'label': label,
+      };
   factory Annotation.fromJson(Map<String, dynamic> j) => Annotation(
-    id: j['id']?.toString(),
-    photoName: j['photoName']?.toString() ?? '',
-    x: (j['x'] as num?)?.toDouble() ?? 0.5,
-    y: (j['y'] as num?)?.toDouble() ?? 0.5,
-    label: j['label']?.toString() ?? '',
-  );
+        id: j['id']?.toString(),
+        photoName: j['photoName']?.toString() ?? '',
+        x: (j['x'] as num?)?.toDouble() ?? 0.5,
+        y: (j['y'] as num?)?.toDouble() ?? 0.5,
+        label: j['label']?.toString() ?? '',
+      );
 }
 
 /// 统一记录：type = repair 零售维修单 / merchant 商家 / merchantCar 商家车辆
@@ -273,13 +273,13 @@ class Rec {
     List<PhotoRef>? photos,
     List<FaultRec>? faults,
     List<Annotation>? annotations,
-  }) : id = id ?? newId(),
-       updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch,
-       date = date ?? DateTime.now(),
-       items = items ?? [],
-       photos = photos ?? [],
-       faults = faults ?? [],
-       annotations = annotations ?? [];
+  })  : id = id ?? newId(),
+        updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch,
+        date = date ?? DateTime.now(),
+        items = items ?? [],
+        photos = photos ?? [],
+        faults = faults ?? [],
+        annotations = annotations ?? [];
 
   bool get isRepair => type == 'repair';
   bool get isMerchant => type == 'merchant';
@@ -309,35 +309,35 @@ class Rec {
           .toLowerCase();
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'type': type,
-    'updatedAt': updatedAt,
-    'deleted': deleted,
-    'deviceId': deviceId,
-    'conflictOf': conflictOf,
-    'name': name,
-    'merchantId': merchantId,
-    'plate': plate,
-    'model': model,
-    'mileage': mileage,
-    'customer': customer,
-    'phone': phone,
-    'vin': vin,
-    'colorCode': colorCode,
-    'note': note,
-    'status': status,
-    'date': date.toIso8601String(),
-    'dueDate': dueDate?.toIso8601String(),
-    'deposit': deposit,
-    'received': received,
-    'payMethod': payMethod,
-    'paidLegacy': paidLegacy,
-    'settled': settled,
-    'items': items.map((e) => e.toJson()).toList(),
-    'photos': photos.map((e) => e.toJson()).toList(),
-    'faults': faults.map((e) => e.toJson()).toList(),
-    'annotations': annotations.map((e) => e.toJson()).toList(),
-  };
+        'id': id,
+        'type': type,
+        'updatedAt': updatedAt,
+        'deleted': deleted,
+        'deviceId': deviceId,
+        'conflictOf': conflictOf,
+        'name': name,
+        'merchantId': merchantId,
+        'plate': plate,
+        'model': model,
+        'mileage': mileage,
+        'customer': customer,
+        'phone': phone,
+        'vin': vin,
+        'colorCode': colorCode,
+        'note': note,
+        'status': status,
+        'date': date.toIso8601String(),
+        'dueDate': dueDate?.toIso8601String(),
+        'deposit': deposit,
+        'received': received,
+        'payMethod': payMethod,
+        'paidLegacy': paidLegacy,
+        'settled': settled,
+        'items': items.map((e) => e.toJson()).toList(),
+        'photos': photos.map((e) => e.toJson()).toList(),
+        'faults': faults.map((e) => e.toJson()).toList(),
+        'annotations': annotations.map((e) => e.toJson()).toList(),
+      };
 
   factory Rec.fromJson(Map<String, dynamic> j) {
     List<T> list<T>(String key, T Function(dynamic) f) =>
@@ -481,10 +481,8 @@ bool isValidVin(String vin) {
   }
   for (var i = 0; i + 17 <= t.length; i++) {
     final w = t.substring(i, i + 17);
-    final fixed = w
-        .replaceAll('O', '0')
-        .replaceAll('I', '1')
-        .replaceAll('Q', '0');
+    final fixed =
+        w.replaceAll('O', '0').replaceAll('I', '1').replaceAll('Q', '0');
     if (fixed != w && isValidVin(fixed)) return (fixed, true);
   }
   return null;
